@@ -297,6 +297,8 @@ add_library(evr_layer SHARED
     present_scaling.cpp
     virtual_client.cpp
     virtual_client_settings.cpp
+    virtual_swapchain.cpp
+    virtual_swapchain_mirror.cpp
     vram_watch.cpp
     wheel_probe.cpp
     wheel_probe_corners.cpp

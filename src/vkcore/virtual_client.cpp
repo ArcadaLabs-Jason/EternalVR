@@ -10,6 +10,7 @@
 #include "vkcore/mp_guard.hpp"
 #include "vkcore/present_scaling.hpp"
 #include "vkcore/virtual_client_settings.hpp"
+#include "vkcore/virtual_swapchain.hpp"
 #include "vkcore/window_cap.hpp"
 
 #include <algorithm>
@@ -47,6 +48,7 @@ struct State {
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     bool deviceKnown = false;
     bool deviceMaintenance = false;
+    bool virtualSwapchain = false;
     bool hookTried = false;
     bool hookInstalled = false;
     std::optional<Scaling> scaling;
@@ -118,6 +120,10 @@ void turnOff(State& s, const char* why, const char* driverLimit = nullptr) {
         return;
     }
     s.off = true;
+    s.virtualSwapchain = false;
+    if (!s.deviceMaintenance) {
+        window_cap::setDeviceScaling(false);
+    }
     g_off.store(true, std::memory_order_release);
     g_cropAspect.store(0.0);
     s.steps.cancel();
@@ -135,7 +141,19 @@ void turnOff(State& s, const char* why, const char* driverLimit = nullptr) {
     }
 }
 
-// Carries out a placement decided under the mutex (taken and released here).
+// Activates virtual swapchain fallback when enabled, otherwise turns render size off.
+bool fallbackOrOff(State& s, const char* why, const char* driverLimit = nullptr) {
+    if (virtual_swapchain::enabled()) {
+        if (!s.virtualSwapchain) {
+            s.virtualSwapchain = true;
+            window_cap::setDeviceScaling(true);
+            EVR_LOG("size: %s; using virtual offscreen swapchain for full render size", why);
+        }
+        return true;
+    }
+    turnOff(s, why, driverLimit);
+    return false;
+}
 void placePending(State& s) {
     std::optional<State::Placement> placement;
     HWND window = nullptr;
@@ -172,32 +190,36 @@ void update(State& s) {
         return;
     }
     if (!s.deviceMaintenance) {
-        turnOff(s, "the game's device has no swapchain maintenance extension (present scaling)",
-                "the graphics driver cannot scale presented images");
-        return;
-    }
-    if (!s.scaling) {
+        if (!fallbackOrOff(s, "the game's device has no swapchain maintenance extension",
+                           "the graphics driver cannot scale presented images")) {
+            return;
+        }
+    } else if (!s.scaling && !s.virtualSwapchain) {
         if (s.surfaces.empty() || !s.instance) {
             return; // checked on the next surface
         }
         s.scaling = present_scaling::query(*s.instance, s.physicalDevice, s.surfaces.back());
         if (!s.scaling || chooseBehavior(*s.scaling) == 0) {
-            turnOff(s, "the window's surface offers no present scaling");
-            return;
+            if (!fallbackOrOff(s, "the window's surface offers no present scaling")) {
+                return;
+            }
+        } else {
+            EVR_LOG("size: present scaling 0x%x, gravity 0x%x, scaled image %ux%u to %ux%u",
+                    s.scaling->behavior, s.scaling->gravity, s.scaling->minScaled.width,
+                    s.scaling->minScaled.height, s.scaling->maxScaled.width, s.scaling->maxScaled.height);
         }
-        EVR_LOG("size: present scaling 0x%x, gravity 0x%x, scaled image %ux%u to %ux%u", s.scaling->behavior,
-                s.scaling->gravity, s.scaling->minScaled.width, s.scaling->minScaled.height,
-                s.scaling->maxScaled.width, s.scaling->maxScaled.height);
     }
     const std::optional<Extent> size = render_size::selectSize(settings().request, s.limits);
     if (!size) {
         return; // auto: waits for the runtime's recommendation
     }
-    if (size->width < s.scaling->minScaled.width || size->height < s.scaling->minScaled.height ||
-        size->width > s.scaling->maxScaled.width || size->height > s.scaling->maxScaled.height) {
+    if (!s.virtualSwapchain && s.scaling &&
+        (size->width < s.scaling->minScaled.width || size->height < s.scaling->minScaled.height ||
+         size->width > s.scaling->maxScaled.width || size->height > s.scaling->maxScaled.height)) {
         const std::string limit = window_cap::rangeLimit(s.scaling->minScaled, s.scaling->maxScaled);
-        turnOff(s, "the render size is outside the surface's scaled image range", limit.c_str());
-        return;
+        if (!fallbackOrOff(s, "the render size is outside the surface's scaled image range", limit.c_str())) {
+            return;
+        }
     }
     const std::optional<Extent> previous = client_rect::answer();
     if (previous == size) {
@@ -289,7 +311,7 @@ void onGameDevice(const InstanceData& inst, VkPhysicalDevice physicalDevice, boo
         s.physicalDevice = physicalDevice;
         s.deviceKnown = true;
         s.deviceMaintenance = swapchainMaintenance;
-        window_cap::setDeviceScaling(swapchainMaintenance);
+        window_cap::setDeviceScaling(swapchainMaintenance || virtual_swapchain::enabled());
         s.scaling.reset();
         update(s);
     }
@@ -365,6 +387,27 @@ bool addPresentScaling(VkSwapchainCreateInfoKHR& info, VkSwapchainPresentScaling
     scaling.presentGravityY = scaling.presentGravityX;
     scaling.pNext = info.pNext;
     info.pNext = &scaling;
+    return true;
+}
+
+bool wantsVirtualSwapchain(const VkSwapchainCreateInfoKHR& info, bool& stretchMirror) {
+    stretchMirror = false;
+    if (!wanted()) {
+        return false;
+    }
+    State& s = state();
+    std::lock_guard lock(s.mutex);
+    if (!s.virtualSwapchain ||
+        std::find(s.surfaces.begin(), s.surfaces.end(), info.surface) == s.surfaces.end()) {
+        return false;
+    }
+    const std::optional<Extent> active = client_rect::answer();
+    if (!active || *active != Extent{info.imageExtent.width, info.imageExtent.height}) {
+        s.unscaledCreates.push_back(info.surface);
+        return false;
+    }
+    stretchMirror = settings().crop > 0.0 || settings().fill;
+    s.cropScaling = stretchMirror;
     return true;
 }
 
