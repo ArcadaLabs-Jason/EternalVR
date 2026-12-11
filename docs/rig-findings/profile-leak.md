@@ -221,6 +221,14 @@ are unchanged: the cinema screen holds only its window set (`cvars: cinema mono:
 - the QA suite's `comfort-held-mono`, `photo-mode-held-mono`, `mono-size` and `photo-mode-held` pass on `b3`, each
   with the suite's `profile.bin: no held value saved` [rig].
 
-Not checked: Game Pass (not run in mono; the hooks are the stereo ones), a headset,
-and the player turning one of these settings on in the game's menu during a mono session (the hold writes it back,
-as in stereo).
+Game Pass 1.0.56.0, the same as Steam (2026-11-22, the 0.1.102 layer and launcher of main at `e9a59101`, five Mono
+sessions through the launcher's window (Launch VR), e1m2, each ended by killing the game, as Game Pass ignores a
+window close): the 16 cvars held, the same `->` lines at the first present (`pm_noBob 0 -> 1`, `view_skipShakes 0 -> 1`,
+`view_damageBlur 1 -> 0` and the rest), the profile hooks in (`the game loaded the profile: view_skipShakes 0`, every
+save `the player's values went in: view_skipShakes 0`), `g_allowPhotoMode 1 -> 0` after the schedule allowed it, no
+write of `g_setting_photomode`; the player's Photo mode turned on in one session read 1 at the next one's profile
+load (and was put back to 0), each next session's first present read the player's values again, and the launcher's
+restore put `DOOMEternalConfig.local` back after each kill [rig].
+
+Not checked: a headset, and the player turning one of these settings on in the game's menu during a mono session
+(the hold writes it back, as in stereo).

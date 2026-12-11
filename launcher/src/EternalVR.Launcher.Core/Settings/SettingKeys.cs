@@ -85,6 +85,7 @@ namespace EternalVR.Launcher.Core.Settings
             [Setting.VrMode] = new[] { "mode" },
             [Setting.AlternateEyes] = new[] { "alternate_eyes" },
             [Setting.SharedSun] = new[] { "shared_sun" },
+            [Setting.LateLatch] = new[] { "late_latch" },
             [Setting.WorldSize] = new[] { "world_scale" },
             [Setting.EyeDistance] = new[] { "ipd_mm" },
             [Setting.DesktopWindow] = new[] { "mirror" },

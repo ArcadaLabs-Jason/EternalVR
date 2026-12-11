@@ -201,9 +201,14 @@ CvarExpectation stereoHudScaleCvar() {
     return {"swf_anchorProfile", "2", false, true};
 }
 
+CvarExpectation stereoCullingCvar() {
+    return {"r_skipGPUTriangleCulling", "1"};
+}
+
 std::vector<CvarExpectation> stereoVrHeldCvars() {
     std::vector<CvarExpectation> held = stereoComfortCvars();
     held.push_back(stereoHudScaleCvar());
+    held.push_back(stereoCullingCvar());
     return held;
 }
 
@@ -216,6 +221,38 @@ std::vector<CvarExpectation> monoVrHeldCvars() {
         }
     }
     return held;
+}
+
+CvarExpectation sharpeningCvar(std::string_view strength) {
+    return {"r_sharpening", strength, true, false};
+}
+
+CvarExpectation keyboardPromptsCvar() {
+    return {"swf_platformOverride", "2"};
+}
+
+CvarExpectation parallelEyesDepthDownscaleCvar() {
+    return {"r_useNewDepthDownscale", "0"};
+}
+
+CvarExpectation parallelEyesFlaresCvar() {
+    return {"r_skipFlares", "1"};
+}
+
+CvarExpectation reticleHoldCvar() {
+    return {"hud_reticle_styleOverride", "0"};
+}
+
+const std::array<CvarExpectation, kClimbLookCvarCount>& climbLookCvars() {
+    static const std::array<CvarExpectation, kClimbLookCvarCount> cvars{{
+        {"wallclimb_takeoverViewAngles", "0"},
+        {"wallclimb_deadZone_enable", "0"},
+    }};
+    return cvars;
+}
+
+CvarExpectation restWheelSlowdownCvar() {
+    return {"weaponWheel_slowTimeScale", "1"};
 }
 
 std::optional<CvarExpectation> stereoSsdoCvar(std::string_view setting) {

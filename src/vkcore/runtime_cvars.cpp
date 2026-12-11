@@ -194,7 +194,8 @@ void addSharpening() {
                 text.c_str());
         return;
     }
-    Held h{"r_sharpening", text};
+    const stereo_seq::CvarExpectation sharpening = stereo_seq::sharpeningCvar(text);
+    Held h{std::string(sharpening.name), std::string(sharpening.value)};
     h.exact = true;
     h.exactValue = value;
     g_held.push_back(std::move(h));
@@ -225,12 +226,13 @@ void addDebugList() {
 // gamepad mode leave the cvar as the game has it (input::holdsKeyboardPrompts); an ETERNALVR_DEBUG_CVARS
 // entry wins.
 void addPromptPlatform() {
-    if (!input::holdsKeyboardPrompts(controllers::settings()) || heldNamed("swf_platformOverride")) {
+    const stereo_seq::CvarExpectation prompts = stereo_seq::keyboardPromptsCvar();
+    if (!input::holdsKeyboardPrompts(controllers::settings()) || heldNamed(prompts.name)) {
         return;
     }
     Held h;
-    h.name = "swf_platformOverride";
-    h.value = "2";
+    h.name = std::string(prompts.name);
+    h.value = std::string(prompts.value);
     g_held.push_back(std::move(h));
 }
 

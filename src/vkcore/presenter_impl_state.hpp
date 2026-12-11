@@ -8,6 +8,7 @@
 #include "features/menu/menu_router.hpp"
 #include "features/menu/panel_follow.hpp"
 #include "features/menu/panel_pointer.hpp"
+#include "features/pacing/pose_timing.hpp"
 #include "features/tracking/fov_watch.hpp"
 #include "stereo_seq/desktop_window.hpp"
 #include "stereo_seq/eye_pairing.hpp"
@@ -116,6 +117,18 @@ struct PresenterXrState {
     double poseAgeSum = 0.0;
     double poseAgeMax = 0.0;
     std::uint64_t poseAgeCount = 0;
+    // The pose's timing against the M3 bound and the runtime's own times, a line every 10 s (pose_timing.hpp;
+    // worker only): xrWaitFrame's return of the current frame, and the runtime's QPC-to-XrTime conversion
+    // (resolved once; null without XR_KHR_win32_convert_performance_counter_time).
+    pacing::PoseTimingWindow poseTiming;
+    LONGLONG waitReturnQpc = 0;
+    LONGLONG endCallQpc = 0; // the current frame's xrEndFrame call
+    PFN_xrVoidFunction qpcToXrTime = nullptr;
+    bool qpcToXrTimeTried = false;
+    // One conversion a 10 s window, the rest from counter deltas (pose_timing.hpp); retaken after each pose
+    // line.
+    pacing::QpcXrAnchor qpcXrAnchor;
+    bool qpcXrAnchorTaken = false;
     // The game's own rates beside the XR rate in the 10 s line: presents (render thread), stereo pairs
     // handed to the worker (present hook); the worker keeps the last values.
     std::atomic<std::uint64_t> gamePresents{0};

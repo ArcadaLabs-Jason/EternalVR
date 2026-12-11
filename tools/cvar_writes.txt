@@ -1,0 +1,15 @@
+# The cvar writes of the layer whose name is not a literal, with where their names come from, and the known
+# strays: cvars the layer writes that are on neither list (tools/check_cvar_writes.py, ROADMAP M2, T-092).
+#   site <file> <expression> <- <source>...: <reason>
+#   stray <cvar>: <reason>
+# Sources: seq (src/stereo_seq's hold sets), data:<path>, knob:<variable>, table:<path>:<identifier>,
+# holds:<path prefix>.
+
+site src/vkcore/runtime_cvars.cpp h.name <- seq holds:src/vkcore/runtime_cvars table:src/vkcore/parallel_eyes_settings.cpp:antiAliasingCvars data:launcher/data/cpu-saver.txt knob:ETERNALVR_DEBUG_CVARS: the run-time holds: the stereo and mono sets, the window set, Sharpening, the keyboard prompts and Parallel Eye Rendering's own two (all from seq_settings), Parallel Eye Rendering's anti-aliasing, the CPU Saver's items from the launcher's data, and the rig's ETERNALVR_DEBUG_CVARS
+site src/vkcore/runtime_cvars_reticle.cpp h.name <- seq holds:src/vkcore/runtime_cvars_reticle.cpp: hand aim's reticle style hold (stereo_seq::reticleHoldCvar)
+site src/vkcore/taa_hooks.cpp c.name <- seq: applySet's sets are stereo_seq::stereoTaaForcedCvars and stereoTaaFailClosedCvars
+site src/vkcore/climb_hook.cpp g_cvars[i] <- table:src/stereo_seq/seq_settings.cpp:climbLookCvars: the wall climb's view cvars, held while the view on a climbable wall is the player's own
+site src/vkcore/rest_wheel.cpp kSlowdownCvar <- seq: the thumb-rest wheel's slowdown hold (stereo_seq::restWheelSlowdownCvar)
+site src/vkcore/profile_hooks.cpp c.object <- table:src/platform/mp_policy/profile_cvars.cpp:profileStoredCvars: the profile hooks put the player's value of each cvar the game saves in its profile around each save and load
+site src/vkcore/profile_hooks.cpp shakes->object <- table:src/platform/mp_policy/profile_cvars.cpp:profileStoredCvars: view_skipShakes, one of the profile's cvars, repaired once on request
+site src/vkcore/profile_hooks.cpp s.cvar->name <- table:src/platform/mp_policy/profile_cvars.cpp:profileStoredCvars: the held value written back after a save

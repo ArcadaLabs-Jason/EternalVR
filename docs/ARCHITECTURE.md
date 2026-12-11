@@ -679,7 +679,10 @@ The cvar names are from the 2024 cvar list; whether they apply at runtime and wh
 costs is measured in M4 (T-073). `r_umbraJobKickoff` only schedules the query and is not a switch.
 `r_skipGPUTriangleCulling`'s help text says GPU culling only works on consoles and AMD cards, so the
 RTX 4080 cannot exercise it; it is therefore forced off (`r_skipGPUTriangleCulling 1`) on every vendor
-unless an AMD tester validates an option with the M4 culling test (T-073).
+unless an AMD tester validates an option with the M4 culling test (T-073). Since 0.1.103 the launcher puts it on
+the stereo command line (`launcher/data/forced-cvars.txt`) and the layer holds it at run time under Route S and
+Parallel Eye Rendering (`stereo_seq::stereoCullingCvar`): on the command line alone the game read 0 at the first
+present. Mono renders one view and keeps the game's own.
 The earlier plan (T-026) to rebuild a mono Hi-Z from both eyes' depth is dropped: that Hi-Z feeds light
 and decal culling, not occlusion.
 

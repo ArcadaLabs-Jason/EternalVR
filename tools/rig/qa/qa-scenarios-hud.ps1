@@ -349,6 +349,32 @@ $hudScenarios = @(
             Test-QaAbsent $c 'wash filter images'
             Test-QaPresent $c 'debug-commands: [\d.]+ s: teleport trenches_envhazard_volume_fire_3' -Regex
         }
+    },
+    @{
+        # The same in The Ancient Gods part 2, where the owner saw the squares (0.1.46): its electrical hazard
+        # hits far harder than e1m2's fire (ui-layer.md section 13: the hit vignette about 42 of 255 against 6).
+        Name = 'hud-hit-tag'; Kind = 'game'; OnlyByName = $true
+        Proves = 'Hard hits and low health in The Ancient Gods part 2 with the launcher''s defaults: e5m2''s start, the player teleported into its electrical hazard (game_envhazard_volume_electrical_blue_1, no god mode); the wash filter on and taking the wash; the XR shots and GUI captures for a look at the HUD panel'
+        Map = 'game/dlc2/e5m2_earth/e5m2_earth'
+        Env = @('ETERNALVR_DEBUG_COMMANDS=10:g_setting_hud_auto_dismiss_tutorials 1;g_setting_tutorials 0|18:teleport game_envhazard_volume_electrical_blue_1')
+        UiCaptures = 10
+        Input = @()
+        Timeline = {
+            param($c)
+            Wait-QaSeconds $c 6
+            Save-QaXrShot $c 'before'
+            if (-not (Wait-QaLog $c 'debug-commands: [\d.]+ s: teleport game_envhazard' 40)) { Add-QaNote $c 'the teleport into the hazard never ran'; return }
+            foreach ($s in @(0.5, 0.5, 1, 1, 1.5, 2)) { Wait-QaSeconds $c $s; Save-QaXrShot $c "hit-$((Get-Date).ToString('HHmmssfff'))" }
+            Wait-QaSeconds $c 3
+            Save-QaXrShot $c 'end'
+        }
+        Asserts = {
+            param($c)
+            Test-QaPresent $c 'ui: the full-screen additive wash (hit and low-health vignette) is removed from the HUD'
+            Test-QaPresent $c 'ui: first GUI image filtered for the wash'
+            Test-QaAbsent $c 'ui: wash filter off'
+            Test-QaPresent $c 'debug-commands: [\d.]+ s: teleport game_envhazard_volume_electrical_blue_1' -Regex
+        }
     }
 )
 

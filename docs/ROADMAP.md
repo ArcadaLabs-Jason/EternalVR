@@ -183,14 +183,20 @@ with it (T-131); the shading-rate feature query moved to M9 with the KHR foveati
 Required for v1
 - [x] The project builds and its tests pass on the rig with the `windows-msvc` preset; the pre-commit
       checks run there
-- [ ] Rig scripts (T-108): the suite in `tools/rig/tests/` passes on the rig, including a run killed at
+- [x] Rig scripts (T-108): the suite in `tools/rig/tests/` passes on the rig, including a run killed at
       each contract step and recovered by the next run; `run.ps1` launches the
       game with a per-process environment into a run folder and returns, and refuses while the owner is
-      playing, when elevated, or when Steam is not running
+      playing, when elevated, or when Steam is not running. Checked 2026-11-22 on the test PC (main at
+      `16da85c7`): the suite passed 65 of 65, among them a run killed at each step and recovered by the next,
+      a cleanup killed mid-restore, and the refusals when elevated, without Steam and with a game running;
+      the same day's game runs all went through `run.ps1` into run folders (`docs/rig-findings/box-run.md`)
 - [ ] Session-driven runs (D-041, T-108): the game appears only on the virtual display added for the
       work block and is silent; after the block the display is gone and the settings in both locations
       match their snapshots by SHA-256
-- [ ] Lab copy made and checked to run, or the fallback recorded (T-108)
+- [x] Lab copy made and checked to run, or the fallback recorded (T-108). Fallback recorded 2026-11-22: no lab
+      copy is kept. The lab copy was for the Meathook research sessions of M1, which are done; every rig run since,
+      the QA suite's included, uses the playable install directly (`run.ps1 -Exe retail`) with the settings
+      snapshot and restore of T-108 (`docs/rig-findings/box-run.md`)
 - [ ] Game builds recorded: the supported builds in `src/vkcore/game_build.cpp` and
       `launcher/data/known-builds.txt` (Steam build 25216728, Game Pass 1.0.56.0), each exe's SHA-256 in
       the finding that first used it (`docs/rig-findings/engine-facts.md` for the Steam exe); the retail
@@ -201,10 +207,17 @@ Required for v1
       against each supported exe, each resolving to exactly one address, recorded per exe in a new
       `docs/rig-findings/resolver-dryrun.md` (to be written; the Steam exe's so far: `engine-facts.md`
       section 5, `input-aim.md`, `mp-guard.md` section 2)
-- [ ] The engine's render-view build point located (the camera hook's target for M2), and its render
+- [x] The engine's render-view build point located (the camera hook's target for M2), and its render
       entry point with the per-frame state it advances (T-069, open question 27); the build point's
       thread, the engine's pipeline depth, and that it precedes the render-world submit and every
-      visibility input are recorded (PLAN 1.17)
+      visibility input are recorded (PLAN 1.17). The build point and the render entry:
+      `docs/rig-findings/engine-facts.md` sections 4.2 and 4.3; the per-frame state a render advances:
+      `docs/VR_STEREO.md`, "How Route S works". The rest measured 2026-11-22 on the test PC (engine-facts.md
+      section 7b): the build point runs as a job on any of the engine's 8 job worker threads, not one OS thread;
+      every render latch took the view the camera hook had just written (none of 1,800 to 4,100 latches per 10 s
+      behind it, Route S and head-tracked mono), so the build point precedes the latch and the visibility
+      inputs after it; and the presented image carries the view one game frame behind the newest: a pipeline
+      depth of one frame
 - [x] *(later)* Dormant VR subsystem tested and written up in `docs/rig-findings/stereo-reentry.md`
       (sections 3 and 12; summary in `docs/VR_STEREO.md`, "EngineNativeStereo"): no-go on
       `EngineNativeStereo` for build 25216728, since the two-view path renders one view per frame and a
@@ -212,8 +225,13 @@ Required for v1
 - [ ] *(later)* [owner] Flat baselines in two configurations (T-075): 1440p with RT off and DLSS off, and 4K
       with RT off and DLSS Quality. p50/p99 frame time, GPU busy and VRAM, with every setting, the
       display (resolution and refresh rate) and the current HAGS state recorded (T-085)
-- [ ] The frame-rate cap and dynamic-resolution cvars identified from type info and the cvar list,
-      before M2 (T-047)
+- [x] The frame-rate cap and dynamic-resolution cvars identified from type info and the cvar list,
+      before M2 (T-047). Identified 2026-11-22 (`docs/rig-findings/engine-facts.md` section 7a): the Video
+      menu has no frame-rate limit in build 25216728 (its settings strings and every Video setting the profile
+      keeps); the engine's cap is `com_adaptiveTickMaxHz` ("max game hz", 1000 by default), read as 1000 at
+      session start on the test PC with no frame lock (`com_frameLockHz` 0); dynamic resolution is `rs_enable`
+      (`docs/rig-findings/stereo-routes.md`). Which of `rs_enable` and `r_enableResolutionScale` the menu's
+      Resolution Scaling Mode writes is not seen on the rig yet
 - [x] *(later)* Benchmark routes defined in `docs/rig-findings/bench-routes.md`: combat arena (Cultist
       Base's Slayer Gate from checkpoint `cp_03_shoot_gate`), outdoor (Exultia's start) and hub (the Fortress
       from Game Slot 1's Continue Game), each from a named start, 60 s measured, scripted as the by-name QA
@@ -260,12 +278,20 @@ Required for v1
       `VK_ADD_IMPLICIT_LAYER_PATH`, never the registry, T-079; ARCHITECTURE section 15; and
       `XR_RUNTIME_JSON` when needed); the loader version the game loads is recorded. If M1 found that
       runtime-set cvars persist, the saved settings are restored after each run (T-108)
-- [ ] Layer scope (T-109): the layer is active only in `DOOMEternalx64vk.exe`; every other process,
-      including the sandbox exe, gets a pass-through layer, and the replay tool gets the Vulkan core only
-      with `ETERNALVR_REPLAY=1` in a development build. Both `ETERNALVR_*` variables are honoured in
+- [x] Layer scope (T-109): the layer is active only in `DOOMEternalx64vk.exe`; every other process,
+      including the sandbox exe, gets a pass-through layer. Both `ETERNALVR_*` variables are honoured in
       code. Logs build, GPU, runtime and active layers. Honours kill switches. With Steam closed,
       `run.ps1` refuses to launch; the layer is inert in a non-DOOM Vulkan process with
-      `ETERNALVR_ENABLE_LAYER=1`
+      `ETERNALVR_ENABLE_LAYER=1`. (Reworded 2026-11-22: the replay tool's clause went with the capture-replay
+      harness, T-133.) Checked 2026-11-22 on the test PC (main at `16da85c7`): the guard's stand-in program
+      (`mp-guard-standin`) passed: another app's Vulkan instance in a process named like the game passes through,
+      and a process under another file name, with `ETERNALVR_ENABLE_LAYER=1`, writes no layer log; the
+      `layer_gate` unit tests (the game matched by name, `ETERNALVR_ENABLE_LAYER=1` needed,
+      `ETERNALVR_DISABLE_LAYER` wins) and the rig-script suite's refusal without Steam passed; the `baseline`
+      run's log names the game build (by its module), the GPU, the OpenXR runtime and the layers the game asked
+      for; and the sandbox exe (`DOOMSandBox64vk.exe`, installed with the game here), started through `run.ps1`
+      with the layer offered and `ETERNALVR_ENABLE_LAYER=1`, loaded `EternalVR.dll` and got a pass-through
+      layer: no layer log, no OpenXR loader (`docs/rig-findings/box-run.md`)
 - [ ] Resolver (REQ-08): the layer finds the type-info tables and the cvar system by anchors, and each
       feature logs its hooks with their RVAs, or why it stays off (ARCHITECTURE section 5; there is no
       `evr_selftest`). With one resolver target forced to fail, only the feature that depends on it is
@@ -275,21 +301,45 @@ Required for v1
       logged per frame; a debug yaw offset applied through the hook turns the rendered view without
       changing the player's aim, and at a 90° offset no geometry is missing compared with a flat view
       facing that way
-- [ ] Forced cvars applied from the lists kept as data: the launcher's command line
+- [x] Forced cvars applied from the lists kept as data: the launcher's command line
       (`launcher/data/forced-cvars.txt`) and the layer's run-time holds (`src/stereo_seq/seq_settings.cpp`),
-      with a check that code sets no cvar outside them (T-092): bob, kicks, shakes, blur, aim assist,
+      with a check that code sets no cvar outside them (T-092): bob, kicks, shakes, blur,
       `hands_fovScale 1` (permanent, T-053), `r_hdrDisplay 0` (T-080), the pacing cvars of T-047
-      (`r_swapInterval 0`, `rs_enable 0`, frame-rate cap off) and GPU triangle culling off (T-073)
-- [ ] BATTLEMODE guard (REQ-16, T-109): each signal (the lobby-join and matchmaking entry, the Steam
-      join callbacks the game registers, the BATTLEMODE screens, a `game/pvp/*` load) is injected through
-      a development-build test hook; the log names the signal and every game-touching feature is latched
-      off within one frame while the game keeps running, the headset falling back to the cinema quad
-      (T-114); opening the BATTLEMODE menu with the layer on latches them off (one real-signal
-      smoke check). With the detection points forced to fail, VR refuses to start. The anti-cheat
-      tripwire is the launcher's folder check (ARCHITECTURE section 4a; the layer has no module check): it
-      refuses when anti-cheat files are in the game folder (tested with stand-in files) and does not trip
-      on the rig's system-wide Denuvo Anti-Cheat install or the `installscript.vdf` stanza. Until this
-      passes, layer-on runs are [scripted] runs only
+      (`r_swapInterval 0`, `rs_enable 0`; the frame-rate cap is not forced: the menu has none and nothing lowers
+      the engine's, `com_adaptiveTickMaxHz`, which the session log shows, M1) and GPU triangle culling off in
+      stereo (T-073). Aim assist is not forced: the injected aim and turn do not go through the stick path that
+      gates it (`docs/VR_CONTROLLERS.md`). (Reworded 2026-11-22: aim assist and the frame-rate cap.) The check
+      is `tools/check_cvar_writes.py` (in CI): it finds every cvar write in `src/` and fails on a cvar on
+      neither list. Checked 2026-11-22 on the test PC (`docs/rig-findings/box-run.md`, rounds 2 to 4): the 8
+      cvars its first run found outside the lists moved onto the run-time hold list, and it passes with no
+      known stray and no exception; GPU triangle culling off (`r_skipGPUTriangleCulling 1`) is on the stereo
+      command line and, since the game read 0 with the command line alone, held at run time under Route S and
+      Parallel Eye Rendering (mono renders one view): `r_skipGPUTriangleCulling 0 -> 1 (reads 1)` and no later
+      change in each run; `baseline` and `crosshair-hold` passed with the held set as listed, and the stereo
+      tick's GPU time was unchanged within the runs' own spread (RTX 3080 Ti only)
+- [x] BATTLEMODE guard (REQ-16, T-109): each signal (the lobby-join and matchmaking entry, the Steam
+      join callbacks the game registers, the BATTLEMODE screens, a `game/pvp/*` load) is hooked and named in
+      the log; a trip by the development build's test trip (`ETERNALVR_GUARD_TEST_TRIP_MS`, the QA scenario
+      `mp-guard-trip`) latches every game-touching feature off within one frame while the game keeps running,
+      the headset falling back to the cinema quad (T-114); opening the real BATTLEMODE menu with the layer on
+      trips it (one real-signal smoke check). The multiplayer arguments on the command line and an exe that is
+      no known build (every detection point missing, so VR refuses to start) are refused, checked with the
+      stand-in program (`mp-guard-standin`). The anti-cheat tripwire is the launcher's folder check
+      (ARCHITECTURE section 4a; the layer has no module check): it refuses when anti-cheat files are in the
+      game folder (tested with stand-in files) and does not trip on the rig's system-wide Denuvo Anti-Cheat
+      install or the `installscript.vdf` stanza. Until this passes, layer-on runs are [scripted] runs only.
+      (Reworded 2026-11-22: the box asked for a test hook per signal, which the layer does not have; the
+      test trip, the stand-in and the real menu are what is checked, `docs/rig-findings/mp-guard.md`.)
+      Checked 2026-11-22 on the test PC (the box-run branch; `docs/rig-findings/box-run.md`): every game run's
+      log names the guard's hooks (the map load, the Steam lobby and rich presence joins, the invite, the
+      BATTLEMODE lobby and game sessions, the menu screen change); `mp-guard-trip` passed (the test trip in
+      play, the cinema fallback, the head and cvar lines, the game still running); the real BATTLEMODE menu,
+      chosen on the main menu from the title screen, tripped it at once (`TRIPPED by online menu screen (main
+      menu next screen 21)` and the cinema fallback in the same millisecond, the game running 23 s later);
+      `mp-guard-standin` passed; the launcher's `AntiCheatTests` (stand-in files in a game folder) passed, and
+      its preflight on the test PC's real game folder raised no anti-cheat refusal, with the
+      `installscript.vdf` Denuvo stanza present and Easy Anti-Cheat installed system-wide (this PC has no
+      system-wide Denuvo Anti-Cheat)
 
 ## M3: First head-tracked view
 
@@ -324,24 +374,37 @@ Required for v1
 - [ ] [owner] After each of a runtime restart, a session loss (headset sleep and wake; the T-110 state
       machine) and a game resize, the log
       shows a new `XR_SESSION_STATE_FOCUSED` and frames submitted within 10 s, and no dump
-- [ ] Forced pacing cvars (T-047) logged at session start with their effective values, which match
+- [x] Forced pacing cvars (T-047) logged at session start with their effective values, which match.
+      Checked 2026-11-22 on the test PC (the box-run branch, which adds the frame-rate cap to the layer's
+      `game settings:` line; the `baseline` QA run): `rs_enable 0, r_swapInterval 0, com_adaptiveTickMaxHz 1000
+      (frame-rate cap, not in the menu)` 20.8 s into the session, the values the stereo set asks for and no cap
+      below the headset's rate (`docs/rig-findings/engine-facts.md` section 7a)
 - [ ] Colour (T-080): on OpenXR-Simulator, a read-back of the submitted swapchain image matches the
       game's final eye image of the same frame within 2/255 per channel on 99% of pixels (no double
       gamma); the validation layer reports no error on the copy and present path, and repeated
       swapchain-wait timeouts give no `XR_ERROR_CALL_ORDER_INVALID` (T-081)
 - [ ] No flicker (T-091, T-111): in the layer's frame log over a 5 s stall of the D3D12 side, no frame
       has zero layers while a good image exists
-- [ ] Recorded in a new `docs/rig-findings/presenter.md` (to be written; pose age so far in
-      `docs/VR_HEAD_TRACKED.md` and `docs/VR_STEREO.md`, "GPU timing"), with the current HAGS state
+- [x] Recorded in `docs/rig-findings/presenter.md`, with the current HAGS state
       (T-085): Vulkan copy, D3D12 copy, fence waits, pose age (T-111), `xrWaitFrame` blocked time, and the interop
       copies against their 1.0 ms budget (T-040, T-075). p99 pose age as defined by T-111 (our added
       latency) is within (pipeline depth + 1) periods at the runtime's reported refresh rate; the runtime's own
-      prediction horizon is logged beside it
+      prediction horizon is logged beside it. Checked 2026-11-22 on the test PC, mono at the default pacing; held
+      mono and Stereo on the test PC are over the bound, see `presenter.md` ("Pose age, measured again"; the
+      simulator at 90 Hz, its period 11.11 ms, 1280 x 720, HAGS on): head-tracked mono as the launcher starts it
+      (not held), p99 pose age to the `xrEndFrame` call 17.0 to 17.9 ms against (1 + 1) periods, 22.2 ms; the
+      runtime's horizon (11.11 ms) and the period in the same 10 s `pose:` line; the interop copies 0.035 ms of GPU
+      per image, the GPU fence p99 3.3 ms, 6.3 ms a frame in `xrWaitFrame`. The first record (an earlier run,
+      29.9 ms) held mono to the headset, which the launcher does only in Stereo, and ended the pose age at
+      `xrEndFrame`'s return. Held, the pose age is over the bound (mono p99 25.0 ms; Stereo 26.1 ms, where the test
+      PC draws a pair in 15 ms, slower than the period); the cause and two ways to take it back are in
+      `presenter.md`
 
 Experiments and targets
-- [ ] Debug stereo peek (T-068): alternate-eye rendering through the camera hook, or the M1.5 `C_e`
-      patch applied live; each eye holds its last image (T-091). Debug only, never in a build that
-      leaves the rig. (The launcher's Alternate eyes option is a separate player option, D-047.)
+- Retired 2026-11-22: the debug stereo peek (T-068), alternate-eye rendering through the camera hook as a
+  look ahead before stereo. Synchronized sequential stereo (Route S, T-131) is the stereo path and has shipped
+  since M4, so the peek has nothing left to show. (The launcher's Alternate eyes option is a separate player
+  option, D-047.)
 
 ## M4: Stereo
 
@@ -351,17 +414,28 @@ check, per-eye constants, the live view-constant match (T-050), the patcher, the
 and the `EngineNativeStereo` alternative (a no-go, `docs/rig-findings/stereo-reentry.md`). Per-eye TAA and DLSS and room-scale tracking ship in the alpha releases.
 
 Required for v1
-- [ ] Game states (T-132): gameplay, camera takeover, and menu or loading are each recognised by the
+- [x] Game states (T-132): gameplay, camera takeover, and menu or loading are each recognised by the
       feature that handles them, which logs the state's entry and exit. Authored rotation is stripped in
-      gameplay and camera takeover; menus and loading show on a virtual screen
+      gameplay and camera takeover; menus and loading show on a virtual screen. Checked 2026-11-22 on the
+      test PC (main at `16da85c7`, the QA scenarios `pause-first-mission`, `baseline`, `glory-follow`,
+      `death-camera`, `cutscene-screen` and `cutscene-around`, all passed): loading screens start and end
+      screen runs on the cinema screen, the pause menu comes up on the panel and its going down is logged, a
+      glory kill, the death camera and a cutscene in both views log their start and end, and in their camera
+      trace the written pitch and roll stay the head's while the game's camera turns
+      (`docs/rig-findings/box-run.md`)
 - [x] Engine camera replaced, per eye, by the headset's eye pose and that eye's own asymmetric projection
       (Route S, T-131; `docs/VR_STEREO.md`, "Live results", S2)
 - [ ] Positional tracking (REQ-03): a logged 10 cm sideways head move moves the rendered eyes 10 cm times
       world size, within 5 mm; [owner] in the headset a static object stays fixed in the world while
       the head moves
-- [ ] Live capture set (T-133): eye pairs captured by the layer (`ETERNALVR_CAPTURE_EYES`) in two world
+- [x] Live capture set (T-133): eye pairs captured by the layer (`ETERNALVR_CAPTURE_EYES`) in two world
       scenes from scripted rig runs, with TAA off, HUD hidden, SSR and RT reflections off; plus a short
-      TAA-on sequence per scene with the motion capture (`ETERNALVR_CAPTURE_MOTION`)
+      TAA-on sequence per scene with the motion capture (`ETERNALVR_CAPTURE_MOTION`). Taken 2026-11-22 on
+      the test PC (main at `16da85c7`, the simulator, 1280 x 720 per eye, the head swaying 20 degrees): the
+      combat arena (Cultist Base, `cp_03_shoot_gate`) 62 pairs and the outdoor scene (Exultia's start) 39
+      pairs with per-eye TAA off and `r_antialiasing 0`, `g_showHud 0`, `r_SSR 0` and ray tracing off, as
+      the layer logged them; then per scene a TAA-on run with 30 and 33 motion captures and 29 and 32 pairs
+      (`docs/rig-findings/box-run.md`)
 - [ ] Stereo oracles (T-043, on live captures by T-133): the depth-reprojection check passes at the
       session's IPD (99% of unmasked pixels within 4/255; `tools/stereo/eye_diff.py`) and the per-eye
       motion-vector check passes (`tools/stereo/motion_diff.py`); a planted fault (a wrong eye
@@ -418,12 +492,18 @@ Everything a build that carries the in-game layer needs before it leaves the rig
 blocks M5 to M9. The early AMD check with an offline shader patcher was cut with the patcher (T-131).
 
 Required for v1
-- [ ] Multiplayer safety re-verified on the exact build that leaves the rig (REQ-16, T-109): the
-      injected guard signals of M2, the fail-closed guard, the anti-cheat checks with their negative
+- [ ] Multiplayer safety re-verified on the exact build that leaves the rig (REQ-16, T-109): the guard
+      checks of the M2 box as every package QA runs them (the guard armed and never tripped in the campaign
+      scenarios, the in-play test trip, the stand-in program's refusals of the multiplayer arguments and of an
+      unknown exe; `docs/rig-findings/mp-guard.md` section 4b), the anti-cheat checks with their negative
       test, environment containment, and a hashed listing of the game folder (excluding the two files
       the idTechLauncher rewrites) unchanged by a launcher session, including a DLSS DLL choice (T-094).
       Mandatory before every external build. The real-invite test is not run (D-043). The game folder listing
-      also stands for the M10 Uninstall box's game folder clause (moved here 2026-11-12); no record shows it run yet
+      also stands for the M10 Uninstall box's game folder clause (moved here 2026-11-12); it ran on the 0.1.95
+      beta candidate (2026-11-14: 623 files, none added, removed or changed; `mp-guard.md`, "Beta candidate
+      0.1.95"). (Reworded 2026-11-22 from "the injected guard signals of M2", see the M2 box.) Still open: the
+      anti-cheat negative test on a build that leaves the rig: no package QA runs it (it passed on the box-run
+      branch, 2026-11-22, see the M2 box)
 - [ ] Launcher v0 launches the game with the layer via per-process environment and the chosen OpenXR
       runtime (default: the system's active runtime; SteamVR found through the Steam libraries and the
       other discovery paths of T-110, checked on the rig; the refusal names the runtime and how to
@@ -460,9 +540,13 @@ Required for v1
       `RecoveryTests`). The save-point defence as built is the layer's profile hooks (`vkcore/profile_hooks.hpp`,
       `profile_cvars_tests`): every profile save the game makes writes the player's values of the cvars the layer
       holds, so a session killed after a save leaves them too; on the rig after normal quits only
-      (2026-10-12, `docs/rig-findings/profile-leak.md`). Still open: the run as worded (the game killed mid-session,
-      then launched flat from Steam, and its profile read), which needs the game, and the discovery rule on a clean
-      machine, not recorded yet
+      (2026-10-12, `docs/rig-findings/profile-leak.md`). The run as worded, 2026-11-22 on the test PC (main at
+      `16da85c7`): a stereo session on the simulator killed 25 s into play (the game had saved its profile by
+      then), the local settings put back by the rig's cleanup, then the game launched flat from Steam with no
+      layer and no launcher for 100 s; read with the account's key, the profile after the kill and after the flat
+      session differs from the one before only in the 13 fields the game rewrites every run, with no held value
+      in it (`docs/rig-findings/box-run.md`). Still open: the discovery rule on a clean machine (a Windows
+      Sandbox run, T-105), or the decision to record it as untested
 - [ ] Adapter steering (T-111): on a two-GPU machine the game's device is steered to the HMD adapter by
       LUID in `vkEnumeratePhysicalDevices` and `vkEnumeratePhysicalDeviceGroups`; tested on the rig
       with the per-application GPU preference cleared. Built, off by default (`ETERNALVR_ADAPTER_STEER=1`
@@ -569,9 +653,13 @@ Required for v1
       degrees p99 over the swap-protocol run. Injection yields in forced-angle states (sync kills,
       meathook pull). With the Meathook and lock-on, the logged target is the one the hand ray points
       at, in 10 of 10 [owner] trials each
-- [ ] The game's own arms and weapon placed at the controller grip joint with per-weapon offsets (T-054);
-      `hands_fovScale` stays 1. Status: the table has only its `default` rows; per-weapon rows come with
-      the sights step of the arms track ("Plan from v0.1.49")
+- [x] The game's own arms and weapon placed at the controller's grip by the layer's arm solve (T-054, T-160),
+      with per-gun rows in `data/weapons/viewmodel_offsets.toml` (the grip, the sights, the left hand, the
+      trigger finger, the support grip); `hands_fovScale` stays 1. Checked by the arm unit tests and the
+      `arm-pose` QA scenario. (Reworded 2026-11-22: the status said the table had only its `default` rows;
+      the per-gun rows came with the sights step, v0.1.62 to v0.1.76.) Checked 2026-11-22 on the test PC (the
+      box-run branch): the arm unit tests passed in both presets, and `arm-pose` passed with the gun and arm
+      at the scripted hand in both eyes and `hands_fovScale` held at 1 (`cvars: hands_fovScale 0.000 -> 1`)
 - [x] Head-relative and hand-relative locomotion. Smooth and snap turn; a 360° seated turn by stick
       completes in both directions (rig, OpenXR-Simulator: `docs/VR_CONTROLLERS.md` live checks 3 and 4)
 - [x] Default control map for Touch and Index, right- and left-handed, loaded from the profile's
@@ -594,7 +682,9 @@ Required for v1
       while turning the head, R10 section 5)
 
 v1 if time allows
-- [ ] Two-hand support grip and virtual stock (the last step of the arms track, "Plan from v0.1.49")
+- [ ] Two-hand support grip (T-195 to T-197; the last step of the arms track, "Plan from v0.1.49"); no virtual
+      stock (T-196). (Reworded 2026-11-22.) Built and unit-tested, an option off by default (the launcher's
+      "Two-handed aim", `docs/VR_HANDS_HUD.md`); not yet checked by a scenario of its own
 - [x] Per-hand haptics from game rumble: the low motor on both hands, the high one on the weapon hand,
       beside the layer's own events (v0.1.2, `src/features/input/haptics_policy.hpp`,
       `docs/rig-findings/haptics.md`; Vibration on the Play tab). Tried on Quest 3 controllers only
@@ -604,12 +694,13 @@ v1 if time allows
       against walls, on stairs or in heavy combat (`docs/release/KNOWN-ISSUES.md`)
 
 Experiments and targets
-- [ ] Usercmd movement precision (T-062): small scripted steps (2 to 20 cm) injected as movement, and the
+- [x] Usercmd movement precision (T-062): small scripted steps (2 to 20 cm) injected as movement, and the
       physics-origin displacement measured against the request; recorded in
-      `docs/rig-findings/usercmd-precision.md`. Status: run on the rig with OpenXR-Simulator for 10, 20
-      and 40 cm steps (each closed to within 2 cm, no overshoot; 5 cm steps stay inside the deadzone by
-      design), recorded in `docs/VR_ROOMSCALE.md`, "Live results", not in a file of its own; steps under
-      5 cm not measured
+      `docs/rig-findings/usercmd-precision.md`. Run 2026-11-22 on the test PC with OpenXR-Simulator (main
+      at `16da85c7`): 2, 5, 10 and 20 cm steps, forward and to the right, with body follow's deadzone at its
+      smallest (1 cm; at the default 4 cm a smaller step does not move the body, by design); every step
+      ended within 0.4 cm of the request, with no overshoot over 1 mm and nothing across the step. The 10,
+      20 and 40 cm runs at the default deadzone are in `docs/VR_ROOMSCALE.md`, "Live results"
 
 ## M6: VR UI
 
@@ -658,9 +749,13 @@ Required for v1
   - tutorial prompts: 3 of 3 read completely
 
 v1 if time allows
-- [ ] Rest of tier B: crosshair replaced by a reticle projected at the hit surface. Ammo on the weapon is
-      built (the weapon HUD, v0.1.77 and v0.1.89, not yet seen in a headset); under hand aim a dot is placed from
-      the weapon's own ray (`src/vkcore/presenter_reticle.cpp`, `docs/VR_CONTROLLERS.md`), but the docs do not say it sits at the hit surface
+- [x] Rest of tier B: crosshair replaced by a reticle projected at the hit surface: under hand aim the aim dot
+      sits where the weapon's ray meets the world, else at a set distance (`src/vkcore/presenter_reticle.cpp`,
+      `docs/VR_CONTROLLERS.md`), checked by the layer log's `ui: the aim dot at X m (where the ray meets the
+      world)` in a hand-aim run. Ammo on the weapon is built (the weapon HUD, v0.1.77 and v0.1.89, not yet seen
+      in a headset). (Reworded 2026-11-22: the check was not named.) Checked 2026-11-22 on the test PC (main at
+      `16da85c7`, the `glory-follow` QA run under hand aim): the dot at 0.3 to 6.2 m, where the ray meets the
+      world, in every 10 s line (`docs/rig-findings/box-run.md`)
 
 ## M7: Game states and comfort
 

@@ -1,7 +1,7 @@
 ## defaults, no runtime answer
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 1280 +r_windowHeight 720
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 1280 +r_windowHeight 720
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer
@@ -82,7 +82,7 @@ kept:    r_SSDO,r_SSR
 ## defaults, VDXR's Quest 3 answer, a virtual display
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 2056 +r_windowHeight 2216
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 2056 +r_windowHeight 2216
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer
@@ -163,7 +163,7 @@ kept:    r_SSDO,r_SSR
 ## render size off, the eye-sized window
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 2064 +r_windowHeight 2100
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 2064 +r_windowHeight 2100
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer
@@ -237,7 +237,7 @@ kept:    r_SSDO,r_SSR
 ## DLSS Quality on an RTX card, edge margin Medium, Godlike
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 2 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 3048 +r_windowHeight 3232
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 2 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 3048 +r_windowHeight 3232
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer
@@ -320,7 +320,7 @@ kept:    r_SSDO,r_SSR
 ## anti-aliasing off, the simulator at x1.30 of what the runtime asks for, the mirror cropped
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 0 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 1664 +r_windowHeight 1824
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 0 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 1664 +r_windowHeight 1824
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer
@@ -402,7 +402,7 @@ kept:    -
 ## a fixed render size, controllers off
 exe:     E:\SteamLibrary\steamapps\common\DOOMEternal\DOOMEternalx64vk.exe
 cwd:     E:\SteamLibrary\steamapps\common\DOOMEternal
-args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_fullscreen 0 +r_windowWidth 2048 +r_windowHeight 2192
+args:    +logFile 1 +com_skipIntroVideo 1 +com_skipSignInManager 1 +com_skipKeyPressOnLoadScreens 1 +r_hdrDisplay 0 +r_TAASafeMode 0 +r_antialiasing 1 +r_TAAAntiGhosting 0 +r_SSDOTemporalAA 0 +r_lightScatteringTAA 0 +r_dofTAA 0 +r_waterReflectionsTAA 0 +r_waterGridTAA 0 +r_refractionTAA 0 +r_raytracedReflectionsTemporalUpscaleQuality 0 +rs_enable 0 +r_swapInterval 0 +r_skipGPUTriangleCulling 1 +r_fullscreen 0 +r_windowWidth 2048 +r_windowHeight 2192
 route:   environment (VK_ADD_IMPLICIT_LAYER_PATH)
 env:     SteamAppId=782330
 env:     VK_ADD_IMPLICIT_LAYER_PATH=E:\EternalVR\layer

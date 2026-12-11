@@ -46,11 +46,13 @@ void addParallelEyeSet(std::vector<Held>& held) {
     if (!g_parallelEyes) {
         return;
     }
-    held.push_back(Held{"r_useNewDepthDownscale", "0", true, false});
+    const stereo_seq::CvarExpectation downscale = stereo_seq::parallelEyesDepthDownscaleCvar();
+    held.push_back(Held{std::string(downscale.name), std::string(downscale.value), true, false});
     // Flare models are projected once a frame, with the game's own centred camera, into one vertex block both
     // views draw: the same screen spot in both eyes, right in neither (and the same occlusion queries issued
     // twice in a frame). Held off while each view's own flares are not on (pe_flares.hpp).
-    held.push_back(Held{"r_skipFlares", "1", true, false});
+    const stereo_seq::CvarExpectation flares = stereo_seq::parallelEyesFlaresCvar();
+    held.push_back(Held{std::string(flares.name), std::string(flares.value), true, false});
     held.back().flares = true;
     if (g_parallelHolds.antiAliasingHeld) {
         for (const auto& c : parallel_eyes::antiAliasingCvars(g_parallelHolds.antiAliasingOff,

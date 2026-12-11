@@ -1573,8 +1573,10 @@ Every 10 s after the `pace:` lines (ms, mean/p50/p95/p99/max):
 
 `ETERNALVR_TEST_LATENCY_CSV=1` (a rig test) also writes every image's times to `eternalvr-latency-<pid>.csv`
 in the log folder (seconds on the performance counter, -1 for none; `log_s` is the time of the 10 s line the
-image was finished in; `pose_located` is when the camera hook located the head pose the frame that showed
-the image submitted, so `end_called` less it is the pose's age at xrEndFrame).
+image was finished in; `pose_located` is when the head pose the frame that showed the image submitted was
+located, so `end_called` less it is the pose's age at xrEndFrame; `pose_camera_hook` is when the camera hook
+located that game frame's head, the same time unless the late latch located it again, and `first_latch` and
+`last_latch` the render's first and last latch of that frame's view, docs/rig-findings/late-latch.md).
 
 ## Depth layer (`ETERNALVR_DEPTH_LAYER=1`, off by default, experimental)
 
@@ -2093,6 +2095,15 @@ runtime stalls show even when the average rate looks close to the display's. Aft
 last 10 s: xrWaitFrame A ms average, M ms longest; xrWaitSwapchainImage ... per call (N call(s)); xrEndFrame ...`
 gives the time the XR worker spent inside those calls (the swapchain waits are each call for the game's image and
 the UI image; xrWaitFrame normally blocks for most of a display period, which is the runtime's own pacing).
+
+Then `pose: last 10 s, N head-tracked frame(s) (ms mean/p50/p95/p99/max): pose age to the xrEndFrame call ... (p99 X
+periods); the bound (1 + 1) periods of the runtime's P ms, B ms: K frame(s) over it (Y%); to xrEndFrame's return ...;
+the pose's sample to the predicted display time ...; the runtime's horizon (the predicted display time less
+xrWaitFrame's return) ...; display period A to B ms` (`features/pacing/pose_timing.*`): T-111's pose age, which ends
+at the xrEndFrame call, against the ROADMAP M3 bound in the period the runtime reports, and the same age to the
+call's return as the frames table and the `gpu:` and `xr:` lines measure it (the runtime's own time in xrEndFrame
+added). The last two need XR_KHR_win32_convert_performance_counter_time (`-` without it;
+docs/rig-findings/presenter.md, "Pose age, measured again").
 
 **The runtime holding frames.** When xrEndFrame's average over three 10 s lines in a row is a quarter of the
 display period or more, `xr: the runtime has held each frame in xrEndFrame for A ms on average over 30 s, a

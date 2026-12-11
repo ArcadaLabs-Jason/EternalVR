@@ -1,5 +1,6 @@
 // The Super Shotgun's Meat Hook in the log (docs/VR_CONTROLLERS.md, "The Meat Hook"): what the game takes as
-// the hook's target and when, for player logs and the rig's meathook scenarios. Read only.
+// the hook's target and when, for player logs and the rig's meathook scenarios; and each pull's start for the
+// comfort vignette (comfort::HookWatch, noteMeatHookPull in game_motion.cpp). Read only.
 //
 // Type info (Steam build 25216728): the held item's object (weapon_mods.hpp) is an idDoubleBarrelShotgun
 // while the held decl is the Super Shotgun's. Its meatHookIsAvailable (+0x3D96), mostRecentTarget (+0x3DD0,
@@ -14,7 +15,9 @@
 
 #include "vkcore/controllers_impl.hpp"
 
+#include "features/comfort/launch_pulse.hpp"
 #include "vkcore/game_build.hpp"
+#include "vkcore/game_motion.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/player_aim.hpp"
 #include "vkcore/weapon_mods.hpp"
@@ -55,6 +58,8 @@ std::uint32_t g_hooked = kNoSpawnId;
 bool g_available = false;
 LONGLONG g_since = 0;
 int g_lines = 0;
+comfort::HookWatch g_pulls;          // the pulls, for the comfort vignette (launch_pulse.hpp)
+const std::byte* g_weapon = nullptr; // the Super Shotgun's object the watch last read
 
 std::string entityName(const std::byte* managed) {
     const std::byte* entity = nullptr;
@@ -119,6 +124,12 @@ void noteMeatHook(const std::byte* hands, const std::byte* player, const std::by
         g_superShotgun = decl && itemDeclName(decl) == kSuperShotgun;
     }
     const std::byte* weapon = g_superShotgun ? heldItemObject(hands, decl) : nullptr;
+    if (weapon != g_weapon) {
+        // Another weapon, none (a swap off the Super Shotgun, a load) or a new object: the pull watch's
+        // next reading only sets its base, never judged against the old weapon's.
+        g_weapon = weapon;
+        g_pulls.reset();
+    }
     if (!weapon) {
         return;
     }
@@ -141,7 +152,12 @@ void noteMeatHook(const std::byte* hands, const std::byte* player, const std::by
     std::uint32_t hooked = kNoSpawnId;
     if (!safeRead(weapon + kAvailable, available) || !safeRead(weapon + kTarget, target) ||
         !safeRead(weapon + kHookedAi, hooked)) {
+        g_pulls.reset();
         return;
+    }
+    // The vignette's pulse (game_motion.cpp): watched only with the vignette on.
+    if (vignetteOn() && g_pulls.update({true, hooked != kNoSpawnId, hooked})) {
+        noteMeatHookPull();
     }
     const bool nowAvailable = available != 0;
     if (target == g_target && hooked == g_hooked && nowAvailable == g_available) {

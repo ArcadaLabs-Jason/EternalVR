@@ -243,6 +243,7 @@ void XrPresenter::Impl::frame() {
         return;
     }
     const LONGLONG frameStart = qpcNow(); // the headset's frame begins (slot_choice.hpp's wait)
+    waitReturnQpc = frameStart;           // xrWaitFrame's return, for the runtime's horizon (pose_timing.hpp)
     XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
     if (const XrResult r = xr.xrBeginFrame(session, &beginInfo); XR_FAILED(r)) {
         loseOnRuntimeFailure(r, "xrBeginFrame");
@@ -495,7 +496,13 @@ void XrPresenter::Impl::frame() {
     endInfo.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
     endInfo.layerCount = layerCount;
     endInfo.layers = layerCount ? layers.data() : nullptr;
-    frame_pacing::beforeEndFrame(layerCount && shownHasView ? shownView.locatedQpc : 0);
+    present_latency::PoseQpcs poseTimes;
+    if (layerCount && shownHasView) {
+        poseTimes = {shownView.locatedQpc, shownView.cameraHookQpc, shownView.firstLatchQpc,
+                     shownView.lastLatchQpc};
+    }
+    frame_pacing::beforeEndFrame(poseTimes);
+    endCallQpc = qpcNow(); // the pose age's end as T-111 defines it (pose_timing.hpp)
     const XrResult r = timedCall(inRuntime.endFrame, xr.xrEndFrame, session, &endInfo);
     // A runtime refusing the depth would refuse every frame: on a result that names the layers (not a loss of
     // the session or the runtime, which take their own path below) the depth goes and the next frames are
@@ -517,6 +524,7 @@ void XrPresenter::Impl::frame() {
     ++xrFrames;
     if (layerCount) {
         noteShownView(state);
+        notePoseTiming(state);
         logFrame(state);
     }
     afterFrame(state);

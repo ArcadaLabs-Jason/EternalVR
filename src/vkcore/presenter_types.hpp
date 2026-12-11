@@ -12,6 +12,7 @@
 #include "features/pacing/frame_clock_watch.hpp"
 #include "features/pacing/restart_budget.hpp"
 #include "features/pacing/unseen_hold.hpp"
+#include "features/tracking/late_latch.hpp"
 #include "stereo_seq/desktop_window.hpp"
 #include "ui_layer/ui_settings.hpp"
 #include "vkcore/frame_repeat.hpp"
@@ -82,6 +83,9 @@ struct Settings {
     // not one display period ahead (xr_math/display_lead.hpp). Off by default, on by default under
     // ETERNALVR_PACE=headset.
     bool poseLead = false;
+    // ETERNALVR_LATE_LATCH=1: the head located again at the render's latch turns the frame's view and the
+    // pose submitted with it (presenter_late.cpp). Off by default (a rig test until a headset look).
+    bool lateLatch = false;
     // ETERNALVR_CUTSCENES: "cinema" (default) shows cutscenes on the flat screen in front of the player, with
     // the game's own camera; "immersive" keeps the head in the cutscene's moving camera.
     bool cutsceneCinema = true;
@@ -191,6 +195,21 @@ struct ViewRecord {
     // The game's weapon wheel was up in this frame (controllers::wheelView after this frame's forced-view
     // update): its GUI image shows the wheel, which then goes straight ahead (ui_layer/weapon_wheel.hpp).
     bool weaponWheel = false;
+    // The late latch (presenter_late.cpp; off unless ETERNALVR_LATE_LATCH=1): what the camera hook built the
+    // view from and whether a late head may replace its orientation. Once the render latched the frame
+    // (lateDone), a late head replaced `pose`'s orientation, `locatedQpc` and the eyes (lateApplied), drawn
+    // with `lateAxis`; `axis` keeps the camera hook's, the latches' match key.
+    tracking::late_latch::Base lateBase;
+    tracking::late_latch::Gate lateGate = tracking::late_latch::Gate::Mode;
+    bool lateDone = false;
+    bool lateApplied = false;
+    std::array<float, 9> lateAxis{};
+    float lateTurnDegrees = 0.0f;
+    // When the camera hook located its head, and when the render latched this frame's view first and last
+    // (every session: the latch's 10 s line and the latency table).
+    LONGLONG cameraHookQpc = 0;
+    LONGLONG firstLatchQpc = 0;
+    LONGLONG lastLatchQpc = 0;
 };
 
 // Whether the nine floats at `axis` (a render view's viewaxis) hold the same bits as `record`'s, the latch's

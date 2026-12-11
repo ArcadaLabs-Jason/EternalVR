@@ -71,8 +71,9 @@ private:
 // crosshair and the ability indicators around it.
 inline constexpr float kCrosshairMask = 0.12f;
 
-// The cvar the hold writes and its value: the game's own "no reticle" style.
-inline constexpr const char* kReticleStyleCvar = "hud_reticle_styleOverride";
+// The value the hold writes, the game's own "no reticle" style. The cvar and this value as text are on the
+// layer's run-time hold list (stereo_seq::reticleHoldCvar, hud_reticle_styleOverride); profile_cvars_tests
+// keeps the two in step.
 inline constexpr int kReticleStyleHidden = 0;
 
 // Presents in a row the cvar must read kReticleStyleHidden, already before the layer's write of that

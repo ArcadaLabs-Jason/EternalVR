@@ -17,8 +17,9 @@ them is worse for you than described here.
   the view follows it, facing the demon, and turns with your head from there. If camera motion bothers you,
   the Play tab's "Glory kills" setting keeps the view steady, shows the kill on a flat screen, or fades it
   out instead. Since 0.1.87 Steady view also holds the view's place, so only your head moves it, and Flat screen
-  shows the kill in 3D; neither change has been tried in a headset yet. Fade out showed nothing with "Fade in
-  walls" off before this build and has not been tried in a headset since. Cutscenes play on a flat 16:9 screen in front of you
+  shows the kill in 3D; neither change has been tried in a headset yet. Fade out also fades with "Fade in
+  walls" off (it showed nothing there up to 0.1.14): on my test PC, in this version, the view went black about a
+  tenth of a second into each of five kills. It hasn't been tried in a headset since. Cutscenes play on a flat 16:9 screen in front of you
   with the game's own camera (Cutscene view on the Advanced tab, "Around you", puts you in the cutscene's
   camera instead).
   With cutscenes around you (Advanced tab, Cutscene view) and motion controllers on, cutscenes keep the game's
@@ -42,7 +43,9 @@ them is worse for you than described here.
   position to Sitting: the mod ignores a head that low. On a chair with wheels, set Play position to Sitting
   too: rolling more than a metre counts as walking and switches to standing.
 - **Only tested on NVIDIA here:** an RTX 4080 and an RTX 3080 Ti (12 GB). AMD and Intel graphics cards have
-  not been tried here; what players with AMD cards have reported is under "Image and performance".
+  not been tried here; what players with AMD cards have reported is under "Image and performance". Since
+  0.1.103 Stereo turns the game's GPU triangle culling off, so it can't cull away things only the right
+  eye sees; on NVIDIA that setting does nothing, and on AMD it may cost some graphics card time (not tried yet).
 - **Bindings for HP Reverb G2, Windows Mixed Reality, HTC Vive Cosmos, HTC Vive wands and Pico 4
   controllers are untested on real hardware.** Please report how they work. The Vive wands have a reduced
   layout (see CONTROLS.md), and a resting thumb on the trackpad moves or turns you. Pimax and other
@@ -178,8 +181,8 @@ them is worse for you than described here.
   (both eyes see one picture there). Until now most of them stayed as your flat game had them in Mono: the mod
   asked the game to turn them off when it started, and on my test PC the game ignored that for all but motion
   blur, depth of field and HDR. Your own settings, Screen Shake included, are still yours in the flat game
-  afterwards (checked on my test PC, Steam version, also after the game was killed mid-session). Not tried in a
-  headset yet.
+  afterwards (checked on my test PC, Steam version, also after the game was killed mid-session; the Game Pass
+  version did the same in Mono there). Not tried in a headset yet.
 - **TAA on some moving shapes.** TAA (the game's own anti-aliasing, the default) keeps a separate history
   for each eye, and moving demons look the same in both eyes. Props that play a recorded animation (swaying
   banners, hanging corpses, the damned souls reaching out of the walls) were smeared in the right eye before
@@ -293,10 +296,12 @@ them is worse for you than described here.
 - **Squares on the HUD when you get hit.** In 0.1.46 and 0.1.47 hard hits (most of all in The Ancient
   Gods) and low health could leave blocky edges and orange boxes around the HUD's health and ammo panels.
   They came from the mod's filter that takes the game's red damage tint off the floating HUD panel. 0.1.48
-  replaced that filter, and on my test PC's captures the boxes are gone (checked again in this version,
-  standing in fire down to low health in the second mission), but it hasn't been tried in a headset yet. If
-  the HUD still looks wrong (squares, a red tint that stays, or anything else that wasn't there before),
-  please tell me where it happened.
+  replaced that filter, and on my test PC the boxes are gone: checked again in this version with the
+  default settings in The Ancient Gods part 2, standing in an electrical hazard (health from 87 down to 25
+  within seconds), and standing in fire down to low health in the second mission: the HUD panel showed no
+  squares or boxes, and the filter's rule run on captures of the game's HUD left no blocks and almost none
+  of the tint. It hasn't been tried in a headset yet. If the HUD still looks wrong (squares, a red tint that
+  stays, or anything else that wasn't there before), please tell me where it happened.
 - **A short freeze when the game saves a checkpoint.** Right after a fight or just before a cutscene the
   picture can stop for about half a second. That is the game's own checkpoint autosave, not the mod: the
   game holds everything while it writes the save. It happens in the flat game too, but in the headset a
@@ -428,8 +433,10 @@ them is worse for you than described here.
   (it's turned a bit from the flat game's angle so the hand matches yours). A punch, a chainsaw cut, a
   Crucible swing and the Sentinel Hammer's slam still play the game's own arm animation. Under water the
   swimming hands now sit at your right hand too (before, about 25 cm ahead of it); the swim stroke still moves
-  them around by up to about 10 cm. The Berserk fists and the Sentinel Hammer haven't been checked yet (I
-  couldn't get either into the Slayer's hands on the test PC). Test rig only so far, not yet in a headset.
+  them around by up to about 10 cm. The Sentinel Hammer only shows during its slam, which plays the game's own
+  arm animation with both arms raised over your head (checked on my test PC in Reclaimed Earth, both eyes alike). The
+  Berserk fists haven't been checked yet (I couldn't get them into the Slayer's hands on the test PC). Test rig
+  only so far, not yet in a headset.
 - **Sights are lined up on every gun.** In my headset they matched the shots on every gun except the Heavy Cannon
   with Micro Missiles, which was a bit off. That one is fixed now, checked on my test PC but not yet in my
   headset: the Heavy Cannon's front sight is a ring, and with the Micro Missiles (or no mod) it pointed about 3
@@ -527,7 +534,8 @@ them is worse for you than described here.
   it, so a larger HUD layout no longer leaves the wheel's edges behind on the HUD.
 - **Health and ammo on the wrist or the gun** now follow where the game draws them, at any HUD Scale (checked
   on the test PC, not in a headset yet). When you start the game they show on the floating panel for a moment
-  until the mod has found them; after that they stay on the wrist or the gun across levels. Something new in
+  until the mod has found them (on my test PC about a second and a half once the level was up); after that they
+  stay on the wrist or the gun across levels. Something new in
   them (an extra life, the equipment row) can show on the panel for a moment before it moves too. The wrist
   needs both the health and the ammo block on screen, the gun needs the ammo block: if you hid one in the
   game's HUD settings, the whole HUD stays on the floating panel.
@@ -601,10 +609,13 @@ them is worse for you than described here.
 - The menu panel is flat. It stays where it appeared until you look away from it for a second, then it
   comes back in front of you.
 - In the short pause menu of the very first mission (Load Checkpoint, Exit), neither B nor the Menu
-  button closes it; the game does the same with Escape when played flat.
+  button closes it; the game does the same with Escape when played flat. When I saw it, it was right after starting a New Game. The
+  full pause menu there (Resume at the top) closes with B as anywhere else (checked on my test PC in this
+  version, with and without the intro played).
 - A prompt that comes up right after a cutscene or a load ("[A] TO DISMISS") sometimes could not be
   closed from the controllers in earlier versions. A, X and the jump button now send the Space it waits
-  for there; this has not been tried in a headset yet. If one still won't close, bring the game's window
+  for there; this has not been tried in a headset yet (on my test PC the chainsaw's tutorial after its first
+  pickup reads [A] TO DISMISS and A closes it). If one still won't close, bring the game's window
   to the front on your desktop (click its title bar or its taskbar button, or Alt+Tab to it) and press
   Space on the keyboard, then click **Export report...** after the session: the log now says which window
   was in front when the prompt came up.
@@ -623,11 +634,13 @@ them is worse for you than described here.
   headset, with DLSS). On my test PC the gun shows no ghost with TAA or DLSS, in either eye or in the flat
   game, so it may come from how the headset shows the menu; if you see it, please tell me your headset and
   your anti-aliasing setting.
-- **The Fortress of Doom's old computer** (the beige PC by the big window in the Slayer's quarters) opens with
-  Use and closes with the Menu button, but in between it only listens to the keyboard (arrow keys, Enter,
-  Esc) or a gamepad, so with the motion controllers you can't pick a file or play classic DOOM on it yet (on
-  my test PC a gamepad picked the file and started classic DOOM). To open it, aim your weapon hand well down
-  at it: it sits low, and a hand pointed ahead just punches.
+- **The Fortress of Doom's old computer** (the beige PC by the big window in the Slayer's quarters) now works
+  with the motion controllers: while it's up they act as a gamepad there. The left stick picks the file and
+  walks in classic DOOM, the right stick turns, the right trigger fires, A selects (its prompts still name the
+  keyboard: the stick is the arrow keys, A is Enter), and the Menu button closes it as before. In classic DOOM
+  the Menu button opens classic DOOM's own menu; its Quit Game takes you back to the file list, and the Menu
+  button closes the computer from there. Checked on my test PC (DOOM, Steam version), not in a headset yet. To
+  open it, aim your weapon hand well down at it: it sits low, and a hand pointed ahead just punches.
 - **The Fortress of Doom's outside and a black canister**: in a headset session in October some outside
   surfaces looked wrongly shaded, popping in with the angle, and a canister looked black. On my test PC I went
   back to the exact spots from that session: in this version the outside looks the same in both eyes and in
@@ -662,15 +675,17 @@ them is worse for you than described here.
   had Photo mode on and it's been off since, turn it back on in the game's Settings, Game. Now the mod keeps the
   game's own "photo mode allowed here" switch off instead, which the game never saves. On the same PC, with
   Photo mode on before, it was still on afterwards in the flat game after a normal quit, after the game was
-  killed mid-session, and with Mono. The Game Pass version has the same code for this (checked in its files, not
-  in play).
+  killed mid-session, and with Mono. On the Game Pass version, in Mono, photo mode stayed off too and a Photo
+  mode turned on was still on in the next session.
 
 ## Launcher and settings
 
 - **The comfort vignette** (Vignette on the Play tab) has been checked on a headset simulator, not yet
   in a headset; its strength may change. It darkens the edges while the sticks move or turn you, while you
   dash and while the game moves the camera itself (a glory kill, checked on my test PC). The Meathook pull
-  probably only brings it up for the moment the hook catches, not while you fly (not checked yet). A jump pad now
+  now brings it up for the whole flight, like a jump pad, until your feet are down again. Before, only the moment
+  the hook caught counted, so it came up briefly and sometimes barely at all. On my test PC, in this version, two
+  pulls of about 9 metres each kept it at full until the landing about 0.7 seconds later (no headset yet). A jump pad now
   brings it up quickly and keeps it while the pad throws you, until you land (checked on my test PC with an e1m2
   pad), and a booster does the same (checked on my test PC with the one in e1m2). The Sentinel Hammer's slam
   brings it up too, as the slam throws you up, and keeps it until you land (checked on my test PC in Reclaimed
@@ -693,10 +708,14 @@ them is worse for you than described here.
 - The DLC missions, the ARC Carrier and the Master Levels are single-player and allowed, but they have
   only had a short check. Things to watch: swimming (you swim and dash where you look, also under hand
   aim), the Sentinel Hammer (on the Crucible button, the left stick
-  click), the DLC's in-mission videos, and underwater scenes in both eyes. Holding both sticks pressed
-  for 2 seconds recenters, so a very long Hammer and Blood Punch together can cancel both.
-- A red overlay with light rays sometimes shows as a rectangle in the middle of the view instead of
-  covering the whole screen.
+  click), the DLC's in-mission videos, and underwater scenes in both eyes. On my test PC, in this version,
+  both eyes showed the same underwater scene, tint and fog while swimming in Atlantica, and four Hammer slams
+  in Reclaimed Earth worked standing and in the air. Holding both sticks pressed for 2 seconds recenters, so a
+  very long Hammer and Blood Punch together can cancel both.
+- A red overlay with light rays sometimes showed as a rectangle in the middle of the view instead of
+  covering the whole screen (an early headset session, in September). On my test PC, in this version, being hit
+  down to low health in The Ancient Gods part two showed no red sheet over the view or the HUD, and the
+  Hammer's red glow during a slam showed no rectangle either. If you still see it, please tell me where.
 
 ## Multiplayer and online features
 

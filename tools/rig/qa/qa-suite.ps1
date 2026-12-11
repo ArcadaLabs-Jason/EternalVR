@@ -105,6 +105,7 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'qa-scenarios-weaponcues.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-menu.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-padmodel.ps1')
+. (Join-Path $PSScriptRoot 'qa-scenarios-arcade.ps1')
 
 $script:QaTestLateStartSec = $TestLateStartSec
 $script:QaMenuTitleTimeout = $TestMenuTitleTimeout

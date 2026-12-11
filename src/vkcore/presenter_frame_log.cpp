@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cwchar>
+#include <limits>
 #include <optional>
 #include <string>
 
@@ -92,6 +93,58 @@ void XrPresenter::Impl::noteShownView(const XrFrameState& state) {
     }
 }
 
+// A performance counter value as an XrTime, through the runtime's conversion (resolved once, worker only); 0
+// when the runtime does not offer it.
+XrTime XrPresenter::Impl::xrTimeOfQpc(LONGLONG qpc) {
+    if (!qpcToXrTimeTried) {
+        qpcToXrTimeTried = true;
+        if (perfCounterTime && instance != XR_NULL_HANDLE) {
+            xr.xrGetInstanceProcAddr(instance, "xrConvertWin32PerformanceCounterToTimeKHR", &qpcToXrTime);
+        }
+        EVR_LOG(
+            "pose: the runtime's QPC-to-XrTime conversion %s (the pose's sample and the runtime's horizon in "
+            "the 10 s pose line)",
+            qpcToXrTime ? "found" : "not offered");
+    }
+    if (!qpcToXrTime) {
+        return 0;
+    }
+    const auto convert = reinterpret_cast<PFN_xrConvertWin32PerformanceCounterToTimeKHR>(qpcToXrTime);
+    LARGE_INTEGER counter{};
+    counter.QuadPart = qpc;
+    XrTime time = 0;
+    return XR_SUCCEEDED(convert(instance, &counter, &time)) ? time : 0;
+}
+
+void XrPresenter::Impl::notePoseTiming(const XrFrameState& state) {
+    if (!shownHasView) {
+        return;
+    }
+    // T-111's pose age ends at the xrEndFrame call; logFrame's (the frames table, the gpu and xr lines) at
+    // its return, so it also holds the runtime's own time in xrEndFrame.
+    const LONGLONG now = qpcNow();
+    pacing::PoseTimingSample sample;
+    sample.ageMs = qpcSeconds(endCallQpc - shownView.locatedQpc) * 1000.0;
+    sample.ageAfterEndMs = qpcSeconds(now - shownView.locatedQpc) * 1000.0;
+    sample.periodMs = static_cast<double>(state.predictedDisplayPeriod) / 1e6;
+    if (!qpcXrAnchorTaken) {
+        // The runtime converts one counter value a window (none when it offers no conversion or the call
+        // fails: the line then shows '-'); every frame's times come from counter deltas.
+        qpcXrAnchorTaken = true;
+        LARGE_INTEGER frequency{};
+        QueryPerformanceFrequency(&frequency);
+        const LONGLONG anchor = qpcNow();
+        qpcXrAnchor = {anchor, xrTimeOfQpc(anchor), frequency.QuadPart};
+    }
+    const XrTime located = pacing::xrTimeFromAnchor(qpcXrAnchor, shownView.locatedQpc);
+    const XrTime returned = pacing::xrTimeFromAnchor(qpcXrAnchor, waitReturnQpc);
+    const double none = std::numeric_limits<double>::quiet_NaN();
+    sample.sampleToDisplayMs =
+        located ? static_cast<double>(state.predictedDisplayTime - located) / 1e6 : none;
+    sample.horizonMs = returned ? static_cast<double>(state.predictedDisplayTime - returned) / 1e6 : none;
+    poseTiming.add(sample);
+}
+
 void XrPresenter::Impl::logFrame(const XrFrameState& state) {
     if (!frameLog) {
         return;
@@ -164,6 +217,9 @@ void XrPresenter::Impl::afterFrame(const XrFrameState& state) {
             inRuntime.waitImage.maxMs, static_cast<unsigned long long>(inRuntime.waitImage.count),
             inRuntime.endFrame.averageMs(), inRuntime.endFrame.maxMs);
     noteRuntimeHold(inRuntime.endFrame, static_cast<double>(state.predictedDisplayPeriod) / 1e6, xrFrames);
+    // The pipeline depth the M3 bound counts: one game frame (docs/rig-findings/engine-facts.md section 7b).
+    EVR_LOG("pose: last 10 s, %s", poseTiming.take(1).c_str());
+    qpcXrAnchorTaken = false; // the next window converts once again
     clock.gaps.newPeriod();
     inRuntime = {};
     poseAgeSum = 0.0;

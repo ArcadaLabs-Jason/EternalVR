@@ -30,6 +30,7 @@
 
 #include "features/input/wheel_slowdown.hpp"
 #include "platform/mp_policy/saved_cvars.hpp"
+#include "stereo_seq/seq_settings.hpp"
 #include "vkcore/cvar_book.hpp"
 #include "vkcore/demon_view.hpp"
 #include "vkcore/game_text.hpp"
@@ -82,7 +83,9 @@ bool due(LogCap& cap, char (&note)[48]) {
     return true;
 }
 
-constexpr std::string_view kSlowdownCvar = "weaponWheel_slowTimeScale";
+// The slowdown hold's cvar and value come from the layer's run-time hold list
+// (stereo_seq::restWheelSlowdownCvar).
+const std::string_view kSlowdownCvar = stereo_seq::restWheelSlowdownCvar().name;
 constexpr std::string_view kOpenDelayCvar = "weaponWheel_HoldTimeForOpeningWheel";
 // A delay outside this (milliseconds) is not taken: the hold stays at its minimum.
 constexpr int kMaxOpenDelayMilliseconds = 2000;
@@ -90,7 +93,7 @@ constexpr int kMaxOpenDelayMilliseconds = 2000;
 // Located once by installGameHooks, then read by the mapper.
 std::atomic<const std::byte*> g_openDelayCvar{nullptr};
 int g_loggedOpenDelay = -1; // mapper only
-constexpr const char* kHeldValue = "1";
+const std::string kHeldValue(stereo_seq::restWheelSlowdownCvar().value);
 
 // The slowdown hold: located once by installGameHooks, then the mapper and the shutdown under g_slowMutex.
 std::mutex g_slowMutex;
@@ -118,7 +121,7 @@ void hold() {
         return;
     }
     const auto value = slowdownValue();
-    if (!value || !cvar_book::write(kSlowdownCvar, g_slowCvar, g_setCvar, kHeldValue)) {
+    if (!value || !cvar_book::write(kSlowdownCvar, g_slowCvar, g_setCvar, kHeldValue.c_str())) {
         return;
     }
     g_gameValue = *value;
@@ -126,7 +129,7 @@ void hold() {
     if (due(g_slowLines, note)) {
         EVR_LOG(
             "%s: thumb-rest wheel: %s %s -> %s while the wheel is open (ETERNALVR_THUMBREST_SLOWDOWN=0)%s",
-            kTag, std::string(kSlowdownCvar).c_str(), value->c_str(), kHeldValue, note);
+            kTag, std::string(kSlowdownCvar).c_str(), value->c_str(), kHeldValue.c_str(), note);
     }
 }
 
@@ -449,7 +452,8 @@ void locateWheelCvars() {
     const auto value = slowdownValue();
     EVR_LOG("%s: thumb-rest wheel: no slowdown (ETERNALVR_THUMBREST_SLOWDOWN=0): %s, now %s, is held at %s "
             "while the wheel is open",
-            kTag, std::string(kSlowdownCvar).c_str(), value ? value->c_str() : "unreadable", kHeldValue);
+            kTag, std::string(kSlowdownCvar).c_str(), value ? value->c_str() : "unreadable",
+            kHeldValue.c_str());
 }
 
 void restoreWheelSlowdown(const char* why) {

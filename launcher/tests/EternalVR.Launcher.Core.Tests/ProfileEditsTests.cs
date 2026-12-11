@@ -77,6 +77,7 @@ namespace EternalVR.Launcher.Core.Tests
             [Setting.VrMode] = s => s.Mode = VrMode.Mono,
             [Setting.AlternateEyes] = s => s.AlternateEyes = AlternateEyesMode.Auto,
             [Setting.SharedSun] = s => s.SharedSun = true,
+            [Setting.LateLatch] = s => s.LateLatch = true,
             [Setting.WorldSize] = s => s.WorldScale = 1.1,
             [Setting.EyeDistance] = s => s.IpdMm = 64,
             [Setting.DesktopWindow] = s => s.Mirror = MirrorMode.Right,

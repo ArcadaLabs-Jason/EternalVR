@@ -3,6 +3,7 @@
 #include "vkcore/controllers.hpp"
 
 #include "features/input/gamepad_mode.hpp"
+#include "vkcore/arcade_watch.hpp"
 #include "vkcore/arm_model.hpp"
 #include "vkcore/controllers_impl.hpp"
 #include "vkcore/controllers_input_logs.hpp"
@@ -57,6 +58,8 @@ void install() {
         s.xinputHook = installXInputHook();
         s.xinputActive.store(s.xinputHook, std::memory_order_release);
     }
+    // The Fortress's old computer takes a pad (arcade_watch.hpp); the virtual gamepad already is one.
+    const bool arcade = s.userCmdHook && knownBuild && !s.xinputActive.load() && installArcade();
     // The game's rumble for the vibration; the signature is its own check.
     if (cfg.haptics > 0.0f) {
         s.rumbleHook = installRumbleHook();
@@ -129,14 +132,14 @@ void install() {
         "%s: game hooks: user command %s, turn %s, virtual gamepad %s, forced view %s, shots %s, viewmodel "
         "%s, off hand %s (%s), weapon arm %s (%s), rumble %s, demon aim %s, look-at triggers %s, climbable "
         "walls %s, button prompts %s, equipment launch %s, Flame Belch plume %s, shoulder launcher %s, "
-        "energy shield %s",
+        "energy shield %s, the old computer %s",
         kTag, s.userCmdHook ? "on" : (command ? "body follow only" : "off"), onOff(s.angleHook),
         onOff(s.xinputActive.load()), onOff(s.setViewAnglesHook), onOff(s.fireHook), onOff(s.viewmodelHook),
         onOff(s.offhandHook && (cfg.offhand != input::OffhandMode::Game || cfg.offhandTrace)),
         input::offhandModeName(cfg.offhand), onOff(s.weaponArmHook), input::weaponArmModeName(cfg.weaponArm),
         onOff(s.rumbleHook), onOff(s.demonAimHook), onOff(s.facingHook), onOff(s.climbHook),
         onOff(s.promptHooks), onOff(s.equipmentHook), onOff(s.belchAxisHook), onOff(launcherHook),
-        onOff(shieldHook));
+        onOff(shieldHook), onOff(arcade));
     EVR_LOG("%s: hooks in use: %d of %d mid hooks, %d of %d inline hooks", kTag, midHookCount(), kMaxMidHooks,
             inlineHookCount(), kMaxInlineHooks);
     if (!s.userCmdHook && !s.xinputActive.load()) {

@@ -17,7 +17,6 @@ using evr::input::ForcedAngleGate;
 using evr::input::ForcedAngleSignals;
 using evr::input::ForcedReason;
 using evr::input::forcedReasonName;
-using evr::input::kClimbLookCvars;
 using evr::input::kInhibitViewMask;
 using evr::input::SavedCvarValue;
 using evr::input::yieldsAimOnly;
@@ -306,14 +305,6 @@ TEST_CASE("the climb-look switch is on unless 0 or off") {
     CHECK_FALSE(climbLookSwitch(L"0"));
     CHECK_FALSE(climbLookSwitch(L"off"));
     CHECK_FALSE(climbLookSwitch(L"OFF"));
-}
-
-TEST_CASE("the climb-look cvars turn the wall-climb takeover and its dead zone off") {
-    REQUIRE(kClimbLookCvars.size() == 2);
-    CHECK(kClimbLookCvars[0].name == std::string_view("wallclimb_takeoverViewAngles"));
-    CHECK(kClimbLookCvars[0].value == std::string_view("0"));
-    CHECK(kClimbLookCvars[1].name == std::string_view("wallclimb_deadZone_enable"));
-    CHECK(kClimbLookCvars[1].value == std::string_view("0"));
 }
 
 TEST_CASE("climb frames: on a wall from the first step, held over frames without a tick") {

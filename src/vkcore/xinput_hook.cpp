@@ -7,6 +7,10 @@
 // pad sampler thread. Pad 0 reads as connected while the controllers are live; the packet number moves
 // on whenever the merged state changes, which is when the game reads a new state.
 //
+// With the user-command hook the same replacement goes in for the Fortress's old computer (arcade_watch.hpp):
+// XInput's answer passes through unchanged except while the computer is up, when pad 0 reads as connected
+// with the controllers' pad merged in.
+//
 // Gamepad mode (the controllers off, gamepad_mode.hpp) puts a watch in the same slot instead: it calls the
 // real function, notes the pad the game read and returns XInput's answer as it is, never changing it.
 
@@ -14,6 +18,7 @@
 #include "vkcore/controllers_input_logs.hpp"
 
 #include "features/input/virtual_gamepad.hpp"
+#include "vkcore/arcade_watch.hpp"
 #include "vkcore/gamepad_mode.hpp"
 #include "vkcore/hook_guard.hpp"
 #include "vkcore/import_patch.hpp"
@@ -65,16 +70,70 @@ XINPUT_GAMEPAD toXInput(const input::PadState& p) {
 HookGuard g_getStateGuard("the XInputGetState replacement (virtual gamepad)");
 HookGuard g_watchGuard("the XInputGetState watch (gamepad mode)");
 
+HookGuard g_arcadeGuard("the XInputGetState replacement (the old computer)");
+std::atomic<bool> g_loggedArcade{false};
+
+// The packet number for `merged`: our own counter, moved on whenever the merged state or the real pad's
+// packet changes, so the number never goes back when a real pad comes or goes.
+DWORD nextPacket(const input::PadState& merged, DWORD realPacket) {
+    std::lock_guard lock(g_padMutex);
+    if (!(merged == g_lastPad) || realPacket != g_lastRealPacket) {
+        g_lastPad = merged;
+        g_lastRealPacket = realPacket;
+        ++g_ourPackets;
+    }
+    return g_ourPackets;
+}
+
+// After the old computer's pad has answered once, a real pad's own answers on pad 0 keep our packet counter:
+// the game takes a state only when the number goes up (PollPad, RVA 0x1DC5829 in build 25216728), and the
+// real pad's number can be below the one ours reached.
+void keepPacketsRising(DWORD result, XINPUT_STATE* out) {
+    if (result == ERROR_SUCCESS && g_loggedArcade.load(std::memory_order_acquire)) {
+        out->dwPacketNumber = nextPacket(fromXInput(out->Gamepad), out->dwPacketNumber);
+    }
+}
+
+// The old computer's pad merged with a real one while it is up; XInput's own answer otherwise.
+DWORD answerArcade(DWORD result, XINPUT_STATE* out) {
+    bool answered = false;
+    g_arcadeGuard.run([&] {
+        const std::optional<input::PadState> ours = arcadePadNow();
+        if (!ours) {
+            keepPacketsRising(result, out);
+            return;
+        }
+        const bool connected = result == ERROR_SUCCESS;
+        const input::PadState real = connected ? fromXInput(out->Gamepad) : input::PadState{};
+        const input::PadState merged = input::mergePads(real, *ours);
+        out->dwPacketNumber = nextPacket(merged, connected ? out->dwPacketNumber : 0);
+        out->Gamepad = toXInput(merged);
+        answered = true;
+        if (!g_loggedArcade.exchange(true)) {
+            EVR_LOG(
+                "%s: the old computer: the controllers' pad answers the game's first read (a real pad is %s)",
+                kTag, connected ? "connected" : "not connected");
+        }
+    });
+    return answered ? static_cast<DWORD>(ERROR_SUCCESS) : result;
+}
+
 DWORD WINAPI hookedGetState(DWORD user, XINPUT_STATE* out) {
     const GetStateFn original = g_original.load(std::memory_order_acquire);
     const DWORD result = original ? original(user, out) : static_cast<DWORD>(ERROR_DEVICE_NOT_CONNECTED);
     State& s = state();
-    if (user != 0 || !out || !s.xinputActive.load(std::memory_order_acquire) ||
-        !mp_guard::allowsGameTouch()) {
+    if (user != 0 || !out) {
         return result;
     }
-    if (!s.attached.load(std::memory_order_acquire)) {
+    if (!mp_guard::allowsGameTouch() || !s.attached.load(std::memory_order_acquire)) {
+        if (!s.xinputActive.load(std::memory_order_acquire)) {
+            g_arcadeGuard.run([&] { keepPacketsRising(result, out); });
+        }
         return result;
+    }
+    if (!s.xinputActive.load(std::memory_order_acquire)) {
+        // The old computer (arcade_watch.hpp): pad 0 is the controllers' pad only while it is up.
+        return answerArcade(result, out);
     }
     // Pad 0 stays connected while the controllers are attached, even while their input is stale (the
     // headset taken off), so the game never sees the pad come and go.
@@ -94,20 +153,7 @@ DWORD WINAPI hookedGetState(DWORD user, XINPUT_STATE* out) {
         const input::PadState ours =
             mapped.live ? input::padStateFor(mapped.actions, mapped.input.move, look) : input::PadState{};
         const input::PadState merged = input::mergePads(real, ours);
-        DWORD packets = 0;
-        {
-            // Our own counter, moved on whenever the merged state or the real pad's packet changes, so the
-            // number never goes back when a real pad comes or goes.
-            std::lock_guard lock(g_padMutex);
-            const DWORD realPacket = connected ? out->dwPacketNumber : 0;
-            if (!(merged == g_lastPad) || realPacket != g_lastRealPacket) {
-                g_lastPad = merged;
-                g_lastRealPacket = realPacket;
-                ++g_ourPackets;
-            }
-            packets = g_ourPackets;
-        }
-        out->dwPacketNumber = packets;
+        out->dwPacketNumber = nextPacket(merged, connected ? out->dwPacketNumber : 0);
         out->Gamepad = toXInput(merged);
         answered = true;
         if (!g_loggedFirst.exchange(true)) {
@@ -212,6 +258,10 @@ bool replaceGetState(GetStateFn replacement, const char* what) {
 
 bool installXInputHook() {
     return replaceGetState(&hookedGetState, "virtual gamepad");
+}
+
+bool installArcadePadHook() {
+    return replaceGetState(&hookedGetState, "the old computer's pad");
 }
 
 bool installPadWatch() {

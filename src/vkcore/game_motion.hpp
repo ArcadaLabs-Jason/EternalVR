@@ -5,7 +5,7 @@
 // player physics read once a game view (game_motion.cpp): whether the feet are on the ground, which ends a
 // launch's hold, and the body's place and own velocity, whose difference tells a ride (a tram, an elevator,
 // a moving platform: comfort::CarriedSpeed); and the hands' held item, whose slam start time tells the
-// Sentinel Hammer's slam (comfort::SlamWatch).
+// Sentinel Hammer's slam (comfort::SlamWatch). The Meat Hook's pull comes from its watch (noteMeatHookPull).
 // Offsets from the type-info tables of Steam build 25216728 (idPlayer::physicsObjHavok at +0x8A50, an
 // idHavokPhysics_Player); reads through SEH only, nothing is written. The launch hooks go in only with the
 // vignette on (or bHaptics), so a player with both off pays for no hook, and the frame reads run only with
@@ -34,6 +34,10 @@ void installGameMotionHooks();
 
 // The launch hooks, once a launch (already filtered, bhaptics::LaunchFilter): `what` and `name` for the log.
 void noteGameLaunch(const char* what, const std::string& name, const comfort::LaunchSize& size);
+
+// The Meat Hook's watch (meathook_watch.cpp), once a pull starts (comfort::HookWatch): with the vignette on,
+// a launch pulse held until the feet are down (comfort::kMeatHookHoldSeconds at most).
+void noteMeatHookPull();
 
 // Camera hook, every head-tracked game view, with the controllers or in gamepad mode: reads the player
 // physics for the launch's ground and the rides, and the held hammer's slam start time. `cutscene` (the

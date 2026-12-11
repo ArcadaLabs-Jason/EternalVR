@@ -49,6 +49,19 @@ struct LatencyRecord {
     double copied = kNoTime;       // the copy to the runtime's image finished
     double endCalled = kNoTime;    // xrEndFrame was called
     double poseLocated = kNoTime;  // the head pose that frame submitted was located (the camera hook)
+    // ... with the late latch, again at the render's latch; the camera hook's own location of that game
+    // frame's head, and the render's first and last latch of its view (kNoTime: not known).
+    double poseCameraHook = kNoTime;
+    double poseFirstLatch = kNoTime;
+    double poseLastLatch = kNoTime;
+};
+
+// The times of the head pose a headset frame submits (endCalled).
+struct PoseTimes {
+    double located = kNoTime;    // the pose submitted was located
+    double cameraHook = kNoTime; // the camera hook located its game frame's head
+    double firstLatch = kNoTime; // the render latched that frame's view first ...
+    double lastLatch = kNoTime;  // ... and last
 };
 
 // The samples of a window (ms), and its counts.
@@ -100,6 +113,7 @@ public:
     // The current headset frame calls xrEndFrame, with the head pose located at `poseLocated` (kNoTime:
     // none).
     void endCalled(double now, double poseLocated = kNoTime);
+    void endCalled(double now, const PoseTimes& pose);
 
     // Keep every finished image in LatencyWindow::records (a rig test's table); off by default.
     void keepRecords(bool keep) { keepRecords_ = keep; }

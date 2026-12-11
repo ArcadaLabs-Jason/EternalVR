@@ -157,7 +157,12 @@ TEST_CASE(
                                           seq::stereoHudScaleCvar()});
     add(seq::stereoWindowCvars("game.exe +r_windowWidth 1 +r_windowHeight 1"));
     add(seq::monoWindowCvars("game.exe +r_windowWidth 1 +r_windowHeight 1"));
-    held.emplace_back(evr::ui_layer::kReticleStyleCvar);
+    // The other run-time holds (seq_settings.hpp): Sharpening, the keyboard prompts, Parallel Eye Rendering's
+    // own two, hand aim's reticle, the wall climb's view and the thumb-rest wheel's slowdown.
+    add(std::vector<seq::CvarExpectation>{
+        seq::sharpeningCvar("1"), seq::keyboardPromptsCvar(), seq::parallelEyesDepthDownscaleCvar(),
+        seq::parallelEyesFlaresCvar(), seq::reticleHoldCvar(), seq::restWheelSlowdownCvar()});
+    add(seq::climbLookCvars());
     for (const auto name : evr::mp_policy::profileStoredCvars()) {
         held.emplace_back(name);
     }
@@ -575,4 +580,8 @@ TEST_CASE("profile cvars: a yielding hold writes until confirmed, then yields to
     CHECK(y.step("1", "2") == Step::Keep); // never held again this session
     y.profileLoaded();
     CHECK(y.step("1", "2") == Step::Keep);
+}
+
+TEST_CASE("profile cvars: the reticle hold's value on the hold list is the UI layer's no-reticle style") {
+    CHECK(evr::stereo_seq::reticleHoldCvar().value == std::to_string(evr::ui_layer::kReticleStyleHidden));
 }

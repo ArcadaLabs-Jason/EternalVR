@@ -688,9 +688,14 @@ xrSyncActions -> snapshot  ----+    head located -> controller poses       user 
   right and 0.3 m down in the rig's pose, 2.3 and 3.4 degrees at 5 m), less than the cone [inferred]. When the
   hook connects the game turns the view once (`meatHook_playerViewOverrideMode 1`, forced; `SetViewAngles` from
   RVA 0x166FB81): a forced view of 5 or 6 game frames, hand aim yields, the camera stays on the head. Those frames
-  are all the comfort vignette counts as the game moving the camera: the pull's travel itself is not a forced view
-  and moves no stick, so it brings no vignette [inferred from the vignette's inputs; the rig's fodder zombies were
-  pulled to the player, not the player to them]. Log: `meat hook: the Super Shotgun's hook takes targets within
+  are the comfort vignette's game camera; the pull's travel itself is not a forced view and moves no stick, so the
+  pull brings up a launch pulse of its own (Launches, below) from the catch until the feet are down [rig: before
+  it only the forced view's 46 to 172 ms counted of a 0.4 s pull at about 19 m/s, docs/rig-findings/ki-rig-sweep.md].
+  The rig's fodder zombies (held by `ai_freezeMovement 1`) stayed put and the player flew to them, about 9 m in
+  0.4 s (an earlier note here had them pulled to the player, from before the motion trace); the hook's pull of a
+  demon toward the player, if the game does that for some classes, was not tried: it would show only the pulse's
+  short hold (0.5 s: the feet never leave the ground). Log: `meat hook: the Super Shotgun's hook
+  takes targets within
   10.0 x 90.0 deg of the game's view (horizontal x vertical) and 25.0 m` once, then the first 60 changes as `meat
   hook: target <entity decl> (its origin at yaw Y pitch P, D m) (new), hooked <decl>, available yes (the last
   state held S s); the game's view pitch P yaw Y` (the origin is the demon's feet, seen from the eye). Steam build
@@ -943,6 +948,26 @@ xrSyncActions -> snapshot  ----+    head located -> controller poses       user 
   game's own stick look turns (smooth only). It maps onto the game's default pad binds, so direct weapon slots and next/previous weapon are not
   available through it. It is used only when the user-command hook cannot be installed, or with
   `ETERNALVR_XINPUT=1`; the turn hook works with either path.
+- **The old computer** (the Fortress of Doom's beige PC; `features/input/arcade.hpp`, `vkcore/arcade_watch.cpp`,
+  docs/rig-findings/arcade-controls.md, QA `fortress-arcade`). Its file chooser and classic DOOM take only a
+  keyboard or a pad, so while it is up the controllers act as a pad there. The camera hook reads, guarded, the
+  player's inhibit bits and last used interactable each game frame: an `idInteractable_Doom` the player activated,
+  with the player held, is up, its `currentScreen` telling its own menus (0 to 3) from classic DOOM (4); it closes
+  after three readings in a row that say otherwise. The computer keeps those after the close, so the watch keeps
+  the state it was left in and opens only when it changes (a fresh Use takes the screen from 0 to 1): another
+  source's inhibit bits later (the weapon wheel, a glory kill, a cutscene) leave it closed. A frame the layer may
+  not read counts as closed, and a screen not confirmed for 2 s reads as closed. While it is up the mapper holds the gameplay actions back as
+  under a menu (the pause action still goes, as the Escape key) and the same `XInputGetState` slot as the virtual
+  gamepad's, installed with the user-command hook for this alone, answers pad 0 with `arcadePad`: the off hand's
+  stick the left stick, the weapon hand's the right stick (on the computer's own screens either stick also presses
+  the D-pad past half way), the triggers RT (weapon hand) and LT, the grips the bumpers on their side, the stick
+  clicks L3 and R3, A / B / X / Y by their labels (the right controller's primary and secondary, then the left's).
+  Otherwise XInput's answer passes through unchanged. On opening the layer posts `WM_DEVICECHANGE`
+  (`DBT_DEVNODES_CHANGED`) to the game's window: the game probes a missing pad only after that. The Menu button
+  closes the chooser and opens classic DOOM's own menu, whose Quit Game goes back to the chooser. Logged
+  `arcade: closed -> the computer's menus`, `-> classic DOOM`, `-> closed`; the 10 s input line counts the time as
+  `held back: menu`. Off with `ETERNALVR_ARCADE=0`; not in gamepad mode or under the virtual gamepad, where the
+  pad is the game's own.
 - **Vibration** (`ETERNALVR_HAPTICS`, `features/input/haptics_policy.hpp`, `src/vkcore/haptics_xr.cpp`).
   Short pulses on the gameplay set's `haptic` action (`xrApplyHapticFeedback`, frequency unspecified),
   sent by the XR worker after each sync and only while the session is focused: the weapon hand when fire
@@ -994,12 +1019,15 @@ xrSyncActions -> snapshot  ----+    head located -> controller poses       user 
   - **Launches** (`src/features/comfort/launch_pulse.hpp`, `src/vkcore/game_motion.hpp`): a jump pad or a booster
     throwing the player (the launch hooks bHaptics has, `bhaptics_launch.cpp`, which go in once for either; with
     the vignette and bHaptics both off nothing is hooked), or the Sentinel Hammer's slam (the held hammer's slam
-    start time new, a game frame after it comes up), brings up a pulse: in within 0.08 s, full while the launch
+    start time new, a game frame after it comes up), or the Meat Hook's pull (the Super Shotgun's hookedAI
+    naming a demon it did not name the tick before, `comfort::HookWatch`, `meathook_watch.cpp`; Steam build only, as
+    that watch; at most 3 s), brings up a pulse: in within 0.08 s, full while the launch
     carries the player (until the physics has the feet on the ground again; at least 0.3 s, at most the pad's
     flight time and a quarter second, else a throw straight up at its launch speed under the game's gravity,
     within 0.5 to 4 s), out over 0.6 s. It is shown over the amount above (the larger of the two), not
     rate-limited by it. Log: the hooks' `launch: jump pad '<entity>' (...)` or `launch: booster '<entity>' (...)`,
-    then `vignette: launch N: the Sentinel Hammer's slam, from the ground` (or `in the air`) for a slam, and
+    then `vignette: launch N: the Sentinel Hammer's slam, from the ground` (or `in the air`) for a slam,
+    `vignette: launch N: the Meat Hook's pull, from the ground` (or `in the air`) for a pull, and
     `vignette: launch N (<what>) held X s: on the ground again Y s after it` (or `its limit`), the first 40.
   - **Rides** (`src/features/comfort/ride.hpp`, `src/vkcore/game_motion.hpp`): on the ground, the player's body
     carried at 1 m/s or more beyond what the player physics' own velocity explains, for half a second, is a
@@ -1134,6 +1162,7 @@ Environment variables for the game process (the rig passes them with `launch-ht.
 | `ETERNALVR_PUNCH_SPEED` | how fast a hand must move where the head looks to punch, 1 to 4 metres per second; the launcher's Punch speed: Light 1.6, Medium 2.2, Hard 2.8, Very hard 3.4 | 2.8 |
 | `ETERNALVR_HOLD_SECONDS` | how long a button is held before its hold action starts (a shorter press is a tap), 0.1 to 1 s; the stick held down waits 0.05 s longer (0.30 s at the default), and when the weapon wheel is all it opens a push within 20 degrees of straight down holds sooner, 0.10 s less than the buttons, at least 0.10 s (0.15 s at the default; up to 0.1.50 always 0.30 s, so 0.48 s with the game's 0.18 s open delay before the wheel opened, 0.33 s now): the wheel's key is also the quick switch's and the game tells a tap from a hold after its own delay, so a flick is still a quick switch (`features/input/turn_stick_arbiter.hpp`). The trade-off: a down push that rolls out of the 45-degree stay cone after 0.15 s is a hold and its release swaps the weapon, where up to 0.1.50 it was cancelled until 0.30 s (R14 failure mode 4); a roll already past 20 degrees at 0.15 s is still cancelled. A player's map that binds the down hold to anything else has no early hold. Logged `controllers: the turn stick's down hold (the weapon wheel's): 0.15 s within 20 deg of straight down, else 0.30 s; ...`; it also sets the both-sticks recenter and capture chords (the recenter hold still totals its own time); the launcher's Hold time: Short 0.15, Medium 0.25, Long 0.4, Very long 0.6 | 0.25 |
 | `ETERNALVR_XINPUT` | `auto` (virtual gamepad only if the user-command hook fails), `1` (instead of it), `0` (never) | `auto` |
+| `ETERNALVR_ARCADE` | `0`: the Fortress's old computer takes only a keyboard or a pad (no controllers' pad there, "The old computer" above) | on |
 | `ETERNALVR_SHOT_ORIGIN` | `hand` / `eye` | `hand` |
 | `ETERNALVR_AIM_SMOOTHING` | hand-aim smoothing, `0` (off) to `1` (strongest) | `0.3` |
 | `ETERNALVR_RUMBLE_ROUTE` | `1`: the game's rumble goes to the hand that earns it: the weapon hand for a shot, the hand that punched, the off hand for the shoulder launcher, both for the rest (above) | `1` |

@@ -221,6 +221,9 @@ namespace EternalVR.Launcher.Core.Launch
             // Shared sun shadows (testing; docs/VR_STEREO.md "Shared sun cascades"): the right eye on the left eye's sun
             // cascades of the tick. Route S's eye pairs only, the same rule as the window's greying; absent when off.
             if (LauncherSettings.SharedSunOn(s, inputs.ParallelEyesGame)) Set("ETERNALVR_SHARED_SUN", "1");
+            // Fresher head turn (experimental; docs/rig-findings/late-latch.md): the head located again when each frame
+            // starts drawing. Mono, or stereo's standard eye pairs: the same rule as the window's greying; absent when off.
+            if (LauncherSettings.LateLatchOn(s, inputs.ParallelEyesGame)) Set("ETERNALVR_LATE_LATCH", "1");
             // The HUD, menus and subtitles on their own quad and out of both eyes (docs/rig-findings/ui-layer.md), in
             // mono too: a menu over the game (pause, the Dossier, a tutorial popup) gets its panel and pointer from it.
             Set("ETERNALVR_UI_LAYER", "1");

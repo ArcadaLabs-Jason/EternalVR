@@ -12,7 +12,7 @@
 // player's own update, so head aim keeps the view on the head there as everywhere else, and the jump goes
 // where the player looks. The mechanic's dead zone (wallclimb_deadZone_enable), which with the cvar at 0
 // would set the view angles itself whenever the view looks down at the wall, is turned off with it. The
-// layer holds both at 0 (input::kClimbLookCvars) while it drives the view (head or hand aim).
+// layer holds both at 0 (stereo_seq::climbLookCvars) while it drives the view (head or hand aim).
 //
 // Under hand aim the view on the wall follows the head, not the weapon hand: a mid hook at the entry of the
 // mechanic's dead-zone step (RVA 0x13B88F0), which its per-tick update calls only while the player is on a
@@ -36,6 +36,7 @@
 #include "vkcore/controllers_impl.hpp"
 
 #include "features/input/forced_angles.hpp"
+#include "stereo_seq/seq_settings.hpp"
 #include "vkcore/game_text.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
@@ -80,7 +81,7 @@ using SetStringFn = void (*)(void* cvar, const char* value, bool force);
 // Set by installClimbHook, then read-only.
 bool g_installed = false;
 SetStringFn g_setString = nullptr;
-std::array<std::byte*, input::kClimbLookCvars.size()> g_cvars{};
+std::array<std::byte*, stereo_seq::kClimbLookCvarCount> g_cvars{};
 
 // The dead-zone hook (the game's tick) counts, the camera hook reads.
 std::atomic<std::uint32_t> g_stepsSinceFrame{0};
@@ -88,8 +89,8 @@ std::atomic<std::uint64_t> g_steps{0};
 
 // The cvar hold: the camera hook every frame, the presenter's shutdown once.
 std::mutex g_holdMutex;
-std::array<input::SavedCvarValue, input::kClimbLookCvars.size()> g_saved{};
-std::array<bool, input::kClimbLookCvars.size()> g_written{};
+std::array<input::SavedCvarValue, stereo_seq::kClimbLookCvarCount> g_saved{};
+std::array<bool, stereo_seq::kClimbLookCvarCount> g_written{};
 std::uint64_t g_writes = 0;
 
 // Camera hook only.
@@ -133,7 +134,7 @@ void onDeadZoneStep(const HookRegisters& regs) {
 bool holdCvars() {
     bool held = g_setString != nullptr;
     for (std::size_t i = 0; i < g_cvars.size() && held; ++i) {
-        const std::string value(input::kClimbLookCvars[i].value);
+        const std::string value(stereo_seq::climbLookCvars()[i].value);
         const int want = static_cast<int>(std::strtol(value.c_str(), nullptr, 10));
         const int before = cvarInt(g_cvars[i]);
         if (before != want && mp_guard::allowsGameTouch()) {
@@ -142,7 +143,7 @@ bool holdCvars() {
             ++g_writes;
             if (!g_written[i] || g_writes <= 12) {
                 g_written[i] = true;
-                const std::string name(input::kClimbLookCvars[i].name);
+                const std::string name(stereo_seq::climbLookCvars()[i].name);
                 EVR_LOG("%s: %s %d -> %s (reads %d)", kTag, name.c_str(), before, value.c_str(),
                         cvarInt(g_cvars[i]));
             }
@@ -173,7 +174,7 @@ void restoreCvars(const char* why) {
         const int before = cvarInt(g_cvars[i]);
         const std::string text = std::to_string(*value);
         g_setString(g_cvars[i], text.c_str(), true);
-        const std::string name(input::kClimbLookCvars[i].name);
+        const std::string name(stereo_seq::climbLookCvars()[i].name);
         EVR_LOG("%s: %s %d -> %s, the game's own value (%s; reads %d)", kTag, name.c_str(), before,
                 text.c_str(), why, cvarInt(g_cvars[i]));
     }
@@ -234,8 +235,8 @@ bool installClimbHook() {
         return false;
     }
     std::vector<std::string_view> names;
-    names.reserve(input::kClimbLookCvars.size() + 1);
-    for (const input::ClimbCvar& c : input::kClimbLookCvars) {
+    names.reserve(stereo_seq::kClimbLookCvarCount + 1);
+    for (const stereo_seq::CvarExpectation& c : stereo_seq::climbLookCvars()) {
         names.push_back(c.name);
     }
     names.push_back("wallclimb_useMoveTable");

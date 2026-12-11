@@ -21,7 +21,7 @@ namespace EternalVR.Launcher.Core.Settings
         // Play: DLSS
         DlssQuality, DlssVersion, DlssPreset, DlssInHeadset,
         // Advanced
-        VrMode, AlternateEyes, SharedSun, WorldSize, EyeDistance, DesktopWindow, DesktopMonitor, DesktopSize, DesktopCrop, CutsceneView, CutsceneShape, CutsceneArms, Cutscene3D,
+        VrMode, AlternateEyes, SharedSun, LateLatch, WorldSize, EyeDistance, DesktopWindow, DesktopMonitor, DesktopSize, DesktopCrop, CutsceneView, CutsceneShape, CutsceneArms, Cutscene3D,
         HudDistance, HudSize, HudHeight, HudFront, HudWrist, HudWeapon,
         MotionControllers, ShotsFrom, MenuLaser, TwoHandAim, GameFolder, Runtime, AdapterSteer, PerformanceLog, PerformanceOverlay, ExtraArguments, TestBuilds,
     }
@@ -191,6 +191,12 @@ namespace EternalVR.Launcher.Core.Settings
                     // Route S's eye pairs only (src/vkcore/shared_sun_hooks.hpp): the layer installs it neither with
                     // Parallel Eye Rendering, whose shadow-cache hooks patch the same code, nor with Alternate eyes.
                     if (!stereo) return NeedsStereo;
+                    if (parallel) return NotWithParallelEyes;
+                    return s.AlternateEyes == AlternateEyesMode.Off ? null : NotWithAlternateEyes;
+                case Setting.LateLatch:
+                    // Head-tracked mono, or the standard renderer's eye pairs with both eyes each game frame
+                    // (src/vkcore/presenter_late.cpp): the layer leaves Parallel Eye Rendering and Alternate eyes alone.
+                    if (!stereo) return null;
                     if (parallel) return NotWithParallelEyes;
                     return s.AlternateEyes == AlternateEyesMode.Off ? null : NotWithAlternateEyes;
                 case Setting.DepthLayer:

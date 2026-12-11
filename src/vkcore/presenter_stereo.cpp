@@ -252,6 +252,9 @@ void XrPresenter::Impl::prepareEyes(ViewRecord& record, const xr_math::IdViewAxi
         const xr_math::IdEyeView idEye =
             xr_math::eyeViewInWorld(body, headOpenXr, gameEye.pose, settings.unitsPerMetre);
         const Pose inSpace = xr_math::eyePoseInSpace(head, eye.pose);
+        record.lateBase.eyeInHead[i] =
+            eye.pose; // the late latch turns both about the head (presenter_late.cpp)
+        record.lateBase.gameEyeInHead[i] = gameEye.pose;
         EyeRecord& out = record.eyes[i];
         out.pose.orientation = {inSpace.orientation.x, inSpace.orientation.y, inSpace.orientation.z,
                                 inSpace.orientation.w};
@@ -266,6 +269,7 @@ void XrPresenter::Impl::prepareEyes(ViewRecord& record, const xr_math::IdViewAxi
                     idEye.axis.up.x,      idEye.axis.up.y,      idEye.axis.up.z};
     }
     record.stereo = true;
+    record.lateBase.stereo = true;
     record.historyReset =
         cinema3dResetAfter(*this, record.cutscene); // the player's view after a stereo cutscene
     if (!loggedFirstEyes) {

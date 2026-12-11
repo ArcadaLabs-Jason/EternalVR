@@ -115,6 +115,92 @@ hold where the game presents from its compute queue; whether `_upscaledOpaqueDep
 every mode (it is the output size in all three modes tried, and its contents match the eye images in TAA and DLSS);
 a ring rebuild (a window size change) with the layer on; AMD and Intel GPUs.
 
+## Head-tracked mono (M3, T-111; 2026-11-22)
+
+The ROADMAP's M3 presenter record: the copies, the fence waits, the pose age against (pipeline depth + 1) periods,
+the time blocked in `xrWaitFrame`, the interop copies against their 1.0 ms budget (T-040, T-075). One run on the
+second test PC (RTX 3080 Ti, OpenXR-Simulator at 90 Hz, Steam build 25216728, head-tracked mono, 1280 x 720,
+e1m2's start, the game held to the headset as the launcher's default, `ETERNALVR_PACE=headset`), with
+`ETERNALVR_GPU_TIMING=1`, `ETERNALVR_CPU_TIMING=1` and `ETERNALVR_TEST_COPY_GPU=1`; the box-run branch on `16da85c7`;
+run `20261122-141521-presenter-m3`, 65 s in play. HAGS on (the driver's default, as in `perf-targets.md`). The
+numbers are the layer's 10 s lines in play (the first two windows hold the map load) and the frames CSV after its
+first 1,000 head-tracked frames (5,522 frames) [log, rig].
+
+| What | In play | |
+|---|---|---|
+| Rates | the game 90.0 presents and ticks a second, XR 90.0 frames, 89.7 to 90.0 new images | |
+| Vulkan copy (the present hook's copy into the shared ring), GPU | 0.01 ms per present (p99 0.01, max 0.04) | `copy-gpu:` |
+| D3D12 copy (the ring into the headset's image), GPU | 0.01 ms per new image | `copy-gpu:` |
+| The interop copies together, GPU | 0.020 to 0.034 ms per new headset image, against the 1.0 ms budget | at 1280 x 720, not Quest 3 size |
+| The XR worker's wait for its copy (fence and copy, CPU) | the copy 1.16 to 1.22 ms mean, p99 3.3 to 3.9 ms; the GPU fence 0.05 to 0.06 ms mean, p99 1.7 to 1.9 ms | `latency: headset` |
+| Blocked in `xrWaitFrame` | 5.5 to 5.6 ms mean, p99 6.4 ms | `latency: headset`, "in it" |
+| Pose age (T-111) | mean 24.6 ms, p50 24.3, p95 27.4, p99 29.9, max 48.0 | frames CSV; the 10 s lines' p99 28.9 to 35.6 ms |
+| Pipeline depth (engine-facts.md section 7b) | 1 game frame | |
+| The bound: (depth + 1) periods at 90 Hz | 22.2 ms | |
+
+**That run was not the default, and its pose age was measured past T-111's end** (measured again the same
+evening). Head-tracked mono runs unpaced by default: the launcher sets `ETERNALVR_PACE=headset` in stereo only
+(`LaunchPlan.cs`), so the run above held mono as players never run it. And the layer's pose age (the frames table, the
+`gpu:` and `xr:` lines) ends at the return of `xrEndFrame`, which on the simulator itself takes 2.7 to 3.5 ms;
+T-111 ends it at the call. See "Pose age, measured again" below: in the default configuration the box passes.
+
+Not measured here: frames in GPU flight after the present (the frame loop's box), Quest 3 size, a headset runtime.
+
+## Pose age, measured again (M3, T-111; 2026-11-22)
+
+Three questions: is the bound wrong for this set-up (the period the runtime reports), is the measurement off, or is
+there extra latency in our path. Since this change the layer writes a `pose:` line every 10 s
+(`features/pacing/pose_timing.*`, unit-tested): the pose age to the `xrEndFrame` call (T-111) and to its return,
+its p99 in display periods and against (1 + 1) periods of the period the runtime reports, the time from the pose's
+sample to the predicted display time of the frame that showed it, and the runtime's prediction horizon (that
+predicted display time less `xrWaitFrame`'s return), through `xrConvertWin32PerformanceCounterToTimeKHR` (one
+conversion a 10 s window; every frame's times from counter deltas, so the worker adds no runtime call a frame). With
+`ETERNALVR_TEST_LATENCY_CSV=1` the release-to-present table splits each image's time from the head's location to
+the `xrEndFrame` call. Runs on the test PC (RTX 3080 Ti, OpenXR-Simulator, e1m2's start, 1280 x 720, 65 s each, GPU,
+CPU and copy timing on, HAGS on): `pa-*` (`20261122-175942` to `-180702`) and `pb-*` (`20261122-181129` to
+`-181624`) [rig, log].
+
+- **(a) The period: not the cause.** The simulator reports 11.11 ms in every frame (90 Hz), and its horizon is
+  exactly one period, 11.11 ms, every frame. The bound in its own period is 22.2 ms.
+- **(b) The measurement: 2.7 to 3.5 ms of it.** The older lines end at `xrEndFrame`'s return and so carry the
+  runtime's own time inside it (2.78 ms average in head-tracked mono, 2.70 in stereo, 3.5 with the game held).
+- **(c) Our path: the hold.** Per image, from the latency table (ms, mean / p50 / p99):
+
+| Run | Head located to released | Released to hand-over (the game's render) | Hand-over to the headset frame's choice | Choice to the `xrEndFrame` call | Pose age to the call (T-111) |
+|---|---|---|---|---|---|
+| Mono, default (not held), `pb-mono-default` | 3.11 / 3.07 / 4.05 | 4.88 / 4.81 / 5.94 | 2.94 / 3.31 / 5.15 | 1.76 / 1.93 / 4.52 | 12.69 / 11.88 / **17.38** |
+| Mono, held, `pb-mono-held` | 9.03 / 9.20 / 9.47 | 5.31 / 5.02 / 9.54 | 5.79 / 6.09 / 6.63 | 1.41 / 1.23 / 4.35 | 21.54 / 21.51 / **25.00** |
+| Stereo, default (held), `pb-stereo-default` | 5.70 / 5.64 / 6.64 | 15.16 / 15.06 / 16.66 | 2.65 / 2.57 / 3.38 | 0.51 / 0.49 / 0.91 | 24.01 / 23.90 / **26.05** |
+
+  Held, the engine's frontend builds the next game frame (and the camera hook locates the head) as soon as the render
+  thread is released, then waits for the render thread's next release: the head is located 9 ms before its frame's
+  render starts instead of 3, and the finished image then waits 6 ms for the next headset frame instead of 3. Held
+  mono therefore runs at (one period from the depth) + (one period from release to the choice) + the submission:
+  about 21.5 ms, p99 25 ms. In Stereo on the test PC the game draws a pair in 15.2 ms, longer than the 11.1 ms period
+  (64 pairs a second), so the bound in display periods cannot hold whatever the pacing; unheld stereo was worse,
+  27.9 ms p50 (`pa-stereo-off`).
+
+**The M3 check in its own configuration** (head-tracked mono as the launcher starts it, not held; `pb-mono-default`,
+4 windows in play): p99 pose age to the `xrEndFrame` call 16.98 to 17.89 ms against 22.22 ms, 0 to 4 frames of
+about 897 over it per window; to the return 20.55 to 22.98 ms; the runtime's horizon 11.11 ms logged beside it.
+The rest of the record from the same run: the game at 201 frames a second, XR 89.7; the interop copies 0.035 ms of
+GPU per image (budget 1.0 ms; Vulkan copy 0.01 ms, D3D12 copy 0.01 ms); the XR worker's copy wait 1.05 ms mean
+(p99 4.5), the GPU fence p99 3.3 ms; blocked in `xrWaitFrame` 6.27 ms per frame on average (2.73 ms mean for the
+frame that shows a new image); HAGS on.
+
+**What would take the held time back, not changed here** (pacing defaults stay as they are; the savings are
+[inferred] from the table above):
+1. Locate the head again when the render thread is released (a late latch of the head for the render view), so the
+   frontend's wait no longer ages it: about 6 ms off held mono's pose age (9.0 to about 3 ms), about 2.6 ms off
+   stereo's (5.7 to about 3). A larger change: the game frame's own view (head aim, the body) was built from the
+   earlier pose. Built since as the opt-in late latch (`ETERNALVR_LATE_LATCH=1`, `late-latch.md`): the render's
+   first latch comes 0.1 ms after the release, and the measured gain is larger than estimated here in held mono.
+2. Release the held game later than the headset frame's choice by part of the 6 ms slack: up to about 4 ms off held
+   mono, but the slack's p1 is 1.4 ms (some images already come in with little margin), so a fixed delay would make
+   frames late; it would need its own measurement first. In Stereo on the test PC there is no slack to give (2.6 ms).
+The pose lead already predicts the pose to its frame's display time (`display_minus_pose_time_ms` about 0), so what a
+player sees from these milliseconds is prediction error, not delay.
+
 ## The UI image join (code reading)
 
 How the game's GUI target reaches the headset next to the eyes' images (on by default in Route S stereo, `ETERNALVR_UI_LAYER` decides either way; the UI layer's

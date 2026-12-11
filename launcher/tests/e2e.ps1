@@ -117,6 +117,7 @@ Check ($record -contains 'env:ETERNALVR_AIM=hand') 'hand aim by default'
 Check ([bool]($record | Where-Object { $_ -like 'env:ETERNALVR_WINDOW=*,*,*,*' })) 'the stereo window is placed by the layer'
 Check ([bool]($record | Where-Object { $_ -like 'cmdline=*+r_TAASafeMode 0*+r_fullscreen 0*' })) 'stereo cvars on the command line'
 Check (-not ($record | Where-Object { $_ -like 'cmdline=*+map*' })) 'no +map: the game starts normally'
+Check (-not ($record | Where-Object { $_ -like 'env:ETERNALVR_LATE_LATCH=*' })) 'no fresher head turn by default'
 Check ([bool]($record | Where-Object { $_ -like 'env:ETERNALVR_LOG_DIR=*\data\logs\*' })) 'log folder under the data folder'
 # The fake layer folder has no OpenXR loader: the probe's own process says so, and the launch goes on at Auto.
 Check (Test-Output "$($t.Dir)\launcher.out" 'failed: the OpenXR loader is missing') 'the headset probe ran in its own process and answered'
@@ -311,12 +312,13 @@ function Invoke-Session($t, [string]$Name) {
 
 function Has-Line($record, [string]$Like) { [bool]($record | Where-Object { $_ -like $Like }) }
 
-Write-Host "7. mono: the render size (the default), no stereo cvars, mode or DLSS"
+Write-Host "7. mono: the render size (the default), no stereo cvars, mode or DLSS; the fresher head turn passed"
 $t = New-Tree (Join-Path $Root 'mono')
 Set-FakeGame $t 100
-Set-Settings $t @('mode = mono', 'anti_aliasing = dlss')
+Set-Settings $t @('mode = mono', 'anti_aliasing = dlss', 'late_latch = 1')
 $record = Invoke-Session $t 'mono'
 Check (-not (Has-Line $record 'env:ETERNALVR_MODE=*')) 'no ETERNALVR_MODE'
+Check ($record -contains 'env:ETERNALVR_LATE_LATCH=1') 'fresher head turn ticked: ETERNALVR_LATE_LATCH=1 in mono'
 Check ($record -contains 'env:ETERNALVR_ALTERNATE_EYES=0') 'alternate eyes off'
 Check ($record -contains 'env:ETERNALVR_PACE=off') 'frame pacing off'
 Check ($record -contains 'env:ETERNALVR_UI_LAYER=1') 'UI layer on in mono too'

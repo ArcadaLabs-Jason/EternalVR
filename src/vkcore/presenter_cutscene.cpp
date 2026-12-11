@@ -148,7 +148,6 @@ constexpr std::size_t kForceIdentityViewMatrix = 0x130;
 constexpr std::size_t kFieldsSize = 0x134;
 // idRenderView.
 constexpr std::size_t kViewMatrix = 0x293C0;
-constexpr std::size_t kInverseViewMatrix = 0x29400;
 constexpr ULONGLONG kEveryMs = 10000;
 constexpr std::uint64_t kMaxLines = 200;
 
@@ -252,7 +251,7 @@ void noteLatchedEye(
     float origin[3];
     std::byte latched[kFieldsSize];
     if (!copyGuarded(view, renderView + kViewMatrix, sizeof(view)) ||
-        !copyGuarded(inverse, renderView + kInverseViewMatrix, sizeof(inverse)) ||
+        !copyGuarded(inverse, renderView + render_view_object::kInverseViewMatrix, sizeof(inverse)) ||
         !copyGuarded(latched, renderView + render_view_object::kLatched, sizeof(latched))) {
         return;
     }

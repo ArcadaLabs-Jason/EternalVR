@@ -10,8 +10,8 @@
 //   vieworg and viewaxis into gameFrameReturn_t. The callback may rewrite that renderView_t (origin,
 //   axis, FOV) before the engine hands it to the renderer. Runs on the game-frame thread.
 // - Render latch: in idRenderWorldLocal::Render, just after `r = g` copies the game's view for the
-//   renderer. Read-only: tells which game frame the render thread is drawing, and exposes the
-//   previous frame's projection matrix for checks.
+//   renderer. Tells which game frame the render thread is drawing and exposes the previous frame's
+//   projection matrix for checks; the late latch (ETERNALVR_LATE_LATCH=1) turns the copy's view axis.
 
 #include <cstddef>
 #include <cstdint>
@@ -56,9 +56,10 @@ public:
     // Player 0's renderView_t for this game frame; the sink may modify it. player is the object the
     // build point asked for the view (r15 there, the local idPlayer in first-person play); unverified.
     virtual void onGameView(std::byte* renderView, std::byte* player) = 0;
-    // The renderer's copy of a view (idRenderView::r) just after the latch, and the projection matrix
-    // (16 floats) left from the previous render of this idRenderView.
-    virtual void onRenderLatch(const std::byte* renderView, const float* previousProjection) = 0;
+    // The renderer's copy of a view (idRenderView::r) just after the latch, before its matrices are built
+    // from it (the sink may turn its axis), and the projection matrix (16 floats) left from the previous
+    // render of this idRenderView.
+    virtual void onRenderLatch(std::byte* renderView, const float* previousProjection) = 0;
 };
 
 struct ViewHookStatus {

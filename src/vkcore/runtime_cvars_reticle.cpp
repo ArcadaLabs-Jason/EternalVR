@@ -1,5 +1,6 @@
 #include "vkcore/runtime_cvars_reticle.hpp"
 
+#include "stereo_seq/seq_settings.hpp"
 #include "ui_layer/crosshair.hpp"
 #include "ui_layer/ui_settings.hpp"
 #include "vkcore/cvar_book.hpp"
@@ -62,9 +63,10 @@ void addReticleHold(std::vector<Held>& held) {
     if (!ui.enabled || ui.crosshair == ui_layer::CrosshairMode::Mask) {
         return;
     }
+    const stereo_seq::CvarExpectation reticle = stereo_seq::reticleHoldCvar();
     Held h;
-    h.name = ui_layer::kReticleStyleCvar;
-    h.value = std::to_string(ui_layer::kReticleStyleHidden);
+    h.name = std::string(reticle.name);
+    h.value = std::string(reticle.value); // ui_layer::kReticleStyleHidden (seq_settings_tests)
     h.reticle = true;
     held.push_back(std::move(h));
 }

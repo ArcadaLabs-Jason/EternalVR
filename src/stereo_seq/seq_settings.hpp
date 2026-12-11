@@ -3,6 +3,8 @@
 // Settings of synchronized sequential stereo that are plain text (docs/VR_STEREO.md): the per-eye capture
 // setting and the check of the v1 cvar set on the game's command line.
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -99,8 +101,15 @@ const std::vector<CvarExpectation>& stereoComfortCvars();
 // alone.
 CvarExpectation stereoHudScaleCvar();
 
-// What Route S and Parallel Eye Rendering hold for comfort and legibility (runtime_cvars.cpp,
-// runtime_cvars_pe.cpp): the comfort set and the HUD Scale.
+// r_skipGPUTriangleCulling 1 (T-038, T-073): GPU triangle culling's occlusion test uses one viewpoint's
+// depth, which is not conservative for the other eye, so it is off on every vendor (its help text says it
+// runs only on consoles and AMD cards). Held at run time under Route S and Parallel Eye Rendering beside the
+// comfort set: the launcher's stereo command line has it too (forced-cvars.txt), but there the game read 0 at
+// the first present (test PC, 2026-11-22). Mono renders one view and leaves it as the game has it.
+CvarExpectation stereoCullingCvar();
+
+// What Route S and Parallel Eye Rendering hold for comfort, legibility and the second eye (runtime_cvars.cpp,
+// runtime_cvars_pe.cpp): the comfort set, the HUD Scale and GPU triangle culling off.
 std::vector<CvarExpectation> stereoVrHeldCvars();
 
 // What head-tracked mono holds at run time beside its window set (vkcore/runtime_cvars.hpp): the comfort set
@@ -115,6 +124,45 @@ std::vector<CvarExpectation> stereoVrHeldCvars();
 // profile.bin (vkcore/profile_hooks.hpp, installed in head-tracked mono too). The cinema screen holds none of
 // it.
 std::vector<CvarExpectation> monoVrHeldCvars();
+
+// The other cvars the layer holds at run time, each by its own feature and under that feature's own
+// condition, kept here so that every cvar the layer writes is on one of the two lists kept as data, this one
+// and the launcher's forced-cvars.txt (T-092; tools/check_cvar_writes.py). Each value is the one the feature
+// writes; the condition stays with the feature, as named below.
+
+// r_sharpening at the strength the launcher's Sharpening passes (ETERNALVR_SHARPENING, 0 to 10, held only
+// when the launcher passes one; vkcore/runtime_cvars.cpp). A float the menu sets as a fraction (1.99),
+// compared as a float. The value is the setting's text, which the returned view points into.
+CvarExpectation sharpeningCvar(std::string_view strength);
+
+// swf_platformOverride 2: the game's prompts stay in their keyboard form, which the layer renames to the VR
+// buttons (vkcore/prompt_hooks.cpp); held while input::holdsKeyboardPrompts (not in gamepad mode, not with
+// ETERNALVR_BUTTON_PROMPTS=0; vkcore/runtime_cvars.cpp).
+CvarExpectation keyboardPromptsCvar();
+
+// Parallel Eye Rendering's own holds (vkcore/runtime_cvars_pe.cpp), held only under Parallel Eye Rendering:
+// r_useNewDepthDownscale 0 (with the new depth downsample view 1's light binning got wrong tiles) and
+// r_skipFlares 1 (one flare vertex block for both views), the latter only while Parallel Eye Rendering's own
+// flares are off (vkcore/pe_flares.hpp).
+CvarExpectation parallelEyesDepthDownscaleCvar();
+CvarExpectation parallelEyesFlaresCvar();
+
+// hud_reticle_styleOverride 0 (ui_layer::kReticleStyleHidden): the game's crosshair hidden while hand aim or
+// a scoped zoom asks for it, the player's own value written back when the request ends
+// (vkcore/runtime_cvars_reticle.cpp); listed with the UI layer on and the crosshair not in mask mode.
+CvarExpectation reticleHoldCvar();
+
+// The wall climb's view cvars, held at 0 while the view on a climbable wall is the player's own
+// (ETERNALVR_CLIMB_ LOOK, on by default; vkcore/climb_hook.cpp): the mechanic then leaves the view to the
+// player's own update (no view inhibit bit, no SetViewAngles every tick) and does not push the view out of
+// its dead zone below the eye.
+inline constexpr std::size_t kClimbLookCvarCount = 2;
+const std::array<CvarExpectation, kClimbLookCvarCount>& climbLookCvars();
+
+// weaponWheel_slowTimeScale 1: the thumb-rest weapon wheel without the game's slowdown, held while the wheel
+// is open with ETERNALVR_THUMBREST_SLOWDOWN=0 (vkcore/rest_wheel.cpp); the game's own value written back
+// after.
+CvarExpectation restWheelSlowdownCvar();
 
 // r_SSDO under Route S (ETERNALVR_STEREO_SSDO). The game turns SSDO off itself after r_TAASafeMode 1
 // (0x1C6FCC0), which Route S holds at start-up, so without a hold every Route S session ran without it.

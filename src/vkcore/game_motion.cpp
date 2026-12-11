@@ -266,6 +266,18 @@ void noteGameLaunch(const char* what, const std::string& name, const comfort::La
     startPulse(nowSeconds(), std::string(what) + " '" + name + "'", cap);
 }
 
+void noteMeatHookPull() {
+    if (!vignetteOn()) {
+        return;
+    }
+    std::lock_guard lock(g_mutex);
+    startPulse(nowSeconds(), "the Meat Hook's pull", comfort::kMeatHookHoldSeconds);
+    if (g_launches <= kLoggedLaunches) {
+        EVR_LOG("vignette: launch %d: the Meat Hook's pull, %s", g_launches,
+                g_wasOnGround ? "from the ground" : "in the air");
+    }
+}
+
 void noteGameMotionFrame(const std::byte* player, bool cutscene, bool wallClimb) {
     // Nothing at all with the vignette off (bHaptics needs none of it), unless the rig's trace asks.
     if ((!vignetteOn() && !traceOn()) || !mp_guard::allowsGameTouch()) {

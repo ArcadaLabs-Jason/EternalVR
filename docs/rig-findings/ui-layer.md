@@ -588,3 +588,10 @@ running): 45 captures without a wash unchanged; on a hit corner frame red 42 / 2
 0.21 / 0.08 (0.1.46 / revised), at low health seams 0.48 / 0.06. Evidence: `tmp-vr\research\dlc-damage`
 on the second test PC (`cmp-*.jpg`, `washlab.py`), runs `tmp-vr\rs\dd-*`. `ETERNALVR_UI_WASH=0` still turns the
 filter off.
+
+Checked again 2026-11-22 (main at `e9a59101` with branch `arcade-controls`, the QA suite's `hud-hit` and the new
+`hud-hit-tag`: e5m2_earth's electrical hazard, no god mode, the launcher's defaults, GUI captures every 10 at
+1280 x 720) [rig]: the XR shots' HUD panel shows no squares or boxes through hits from health 87 to 25 in TAG2
+and down to low health in e1m2. The revised rule run on the raw captures with a wash (119 in TAG2, 84 in e1m2):
+vignette left 0.33 and 0.55 on average (at most 0.51 and 0.96, from up to 44 and 90 raw), seams 0.05 and 0.11
+(at most 0.08 and 0.31).

@@ -133,7 +133,7 @@ So the computer is the game's keyboard-and-pad minigame: with the motion control
 at it) and closes (the Menu button), and nothing in between works; a gamepad picks the file and starts classic DOOM.
 A fix would be a key map of its own while it is up (the sticks to the arrow keys, A to Enter, B to Esc, and classic
 DOOM's keys while that runs) and a way to tell that it is up (no cursor, no menu the layer knows): not small, so not
-done here.
+done here. Since done: the controllers act as a pad while it is up (docs/rig-findings/arcade-controls.md).
 
 ## 6. What this leaves
 

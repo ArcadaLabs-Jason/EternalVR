@@ -35,7 +35,8 @@ when no headset is connected. The system's active runtime is never changed.
 .PARAMETER Stereo
 Route S, synchronized sequential stereo (docs/VR_STEREO.md): ETERNALVR_MODE=stereo with per-eye temporal
 history (the layer's default) and its cvars on the command line before -ExtraArgs: +r_TAASafeMode 0
-+r_antialiasing 1 +rs_enable 0 +r_swapInterval 0 and 0 for the temporal effects whose history is still shared.
++r_antialiasing 1 +rs_enable 0 +r_swapInterval 0 and 0 for the temporal effects whose history is still shared,
+and +r_skipGPUTriangleCulling 1 (the launcher's stereo command line, forced-cvars.txt).
 Each eye renders at the game window's size. With the virtual display the game also starts at the
 ETERNALVR_WINDOW size (+r_windowWidth/+r_windowHeight before +map; a size in -ExtraArgs wins, for
 example the render size), as with the launcher: the device context and eye R's TAA images are built at the
@@ -195,8 +196,10 @@ if ($Stereo -and -not $NoStereoCvars) {
     $stereoCvars = if (-not $StereoV1) {
         @('+r_TAASafeMode 0', '+r_antialiasing 1', '+rs_enable 0', '+r_swapInterval 0', '+r_TAAAntiGhosting 0',
           '+r_SSDOTemporalAA 0', '+r_lightScatteringTAA 0', '+r_dofTAA 0', '+r_waterReflectionsTAA 0',
-          '+r_waterGridTAA 0', '+r_refractionTAA 0', '+r_raytracedReflectionsTemporalUpscaleQuality 0') }
-                   else { @('+r_TAASafeMode 1', '+r_antialiasing 0', '+r_jitter 0', '+rs_enable 0', '+r_swapInterval 0') }
+          '+r_waterGridTAA 0', '+r_refractionTAA 0', '+r_raytracedReflectionsTemporalUpscaleQuality 0',
+          '+r_skipGPUTriangleCulling 1') }
+                   else { @('+r_TAASafeMode 1', '+r_antialiasing 0', '+r_jitter 0', '+rs_enable 0', '+r_swapInterval 0',
+                            '+r_skipGPUTriangleCulling 1') }
 }
 $gameArgs = @('+logFile 1', '+com_skipKeyPressOnLoadScreens 1', '+com_skipIntroVideo 1', '+com_skipSignInManager 1',
     '+r_hdrDisplay 0', '+r_motionblur 0', '+r_dof 0', '+r_chromaticAberration 0', '+r_vignette 0') + $stereoCvars + $ExtraArgs

@@ -84,6 +84,7 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
         XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
         const XrResult r = xr.xrLocateSpace(viewSpace, localSpace, record.poseTime, &location);
         record.locatedQpc = qpcNow();
+        record.cameraHookQpc = record.locatedQpc;
         constexpr XrSpaceLocationFlags needed = XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
         if (XR_FAILED(r) || (location.locationFlags & needed) != needed) {
             ++gameViewsSkipped;
@@ -214,9 +215,10 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
     }
     // Aim and the body above follow the head; the view and the eyes turn by the game's camera on top of it (a
     // pickup's turn or the hands animation's, pickup_view.hpp).
-    if (const std::optional<Quat> turned =
-            headWithGameCamera(pickup, anim, *body, headId, gameAxis, headAimed, roomIn.forcedView,
-                               {origin[0], origin[1], origin[2]})) {
+    const std::optional<Quat> turned =
+        headWithGameCamera(pickup, anim, *body, headId, gameAxis, headAimed, roomIn.forcedView,
+                           {origin[0], origin[1], origin[2]});
+    if (turned) {
         headId = *turned;
         headGame = xr_math::idTechToOpenXr(headId);
     }
@@ -257,9 +259,12 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
                         length(offset) + roomscale::kLateHeadSlackMetres * settings.unitsPerMetre);
     }
     const roomscale::ClearanceStep clear = room.clearance(offset, hit, settings.unitsPerMetre);
-    const std::array<float, 9> written{view.forward.x, view.forward.y, view.forward.z,
-                                       view.left.x,    view.left.y,    view.left.z,
-                                       view.up.x,      view.up.y,      view.up.z};
+    std::array<float, 9> written{view.forward.x, view.forward.y, view.forward.z, view.left.x, view.left.y,
+                                 view.left.z,    view.up.x,      view.up.y,      view.up.z};
+    if (settings.lateLatch) {
+        // Each frame's latches find its own record, also with a still head (presenter_late.cpp).
+        written = distinctFromHistory(written);
+    }
     if (!mp_guard::allowsGameTouch()) {
         return; // the guard went off during this frame: the view stays the game's
     }
@@ -286,6 +291,8 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
     record.axis = written;
     record.cutscene = cutscene;
     record.cutsceneArms = controllers::cutsceneArmsHidden();
+    // The late latch's base (presenter_late.cpp), before prepareEyes adds the eyes to it.
+    noteLateBase(record, *body, headGame, driven || turned.has_value() || anim.active || held.has_value());
     if (settings.stereo.enabled) {
         prepareEyes(record, *body, headGame);
         if (settings.stereo.testWeaponFov > 0.0f) {

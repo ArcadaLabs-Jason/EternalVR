@@ -52,6 +52,7 @@ TEST_CASE("ray tracing is the menu's switch; the ray tracing cvars the menu does
     std::string useNote = "absent";
     std::string supportNote = "absent";
     std::string reflectionsNote = "absent";
+    std::string capNote = "absent";
     for (const gs::SettingCvar& c : gs::settingCvars()) {
         const std::string name = c.name;
         const std::string note = c.note ? c.note : "";
@@ -62,6 +63,9 @@ TEST_CASE("ray tracing is the menu's switch; the ray tracing cvars the menu does
             supportNote = note;
         } else if (name == "r_raytracedReflections") {
             reflectionsNote = note;
+        } else if (name == "com_adaptiveTickMaxHz") {
+            capNote = note;
+            CHECK(c.kind == CvarKind::Int);
         } else {
             // Every other cvar is one the Video menu writes.
             CHECK_MESSAGE(note.empty(), name);
@@ -70,6 +74,24 @@ TEST_CASE("ray tracing is the menu's switch; the ray tracing cvars the menu does
     CHECK(useNote.empty());
     CHECK(supportNote == "support");
     CHECK(reflectionsNote == "not in the menu");
+    CHECK(capNote == "frame-rate cap, not in the menu");
+}
+
+TEST_CASE("the pacing cvars of T-047 are on the line: vsync, dynamic resolution and the frame-rate cap") {
+    // The Video menu has no frame-rate limit; the engine's cap is com_adaptiveTickMaxHz (engine-facts.md).
+    std::vector<std::string> pacing;
+    for (const gs::SettingCvar& c : gs::settingCvars()) {
+        const std::string name = c.name;
+        if (name == "r_swapInterval" || name == "rs_enable" || name == "com_adaptiveTickMaxHz") {
+            pacing.push_back(name);
+        }
+    }
+    CHECK(pacing == std::vector<std::string>{"rs_enable", "r_swapInterval", "com_adaptiveTickMaxHz"});
+    SettingValue cap = value("com_adaptiveTickMaxHz", CvarKind::Int, 1000);
+    cap.note = "frame-rate cap, not in the menu";
+    CHECK(gs::formatLine(
+              {value("rs_enable", CvarKind::Int, 0), value("r_swapInterval", CvarKind::Int, 0), cap}) ==
+          "rs_enable 0, r_swapInterval 0, com_adaptiveTickMaxHz 1000 (frame-rate cap, not in the menu)");
 }
 
 TEST_CASE("a note follows the value, also a value that could not be read") {

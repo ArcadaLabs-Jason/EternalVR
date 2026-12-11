@@ -18,6 +18,7 @@
 #include "features/input/controller_tilt.hpp"
 #include "features/input/usercmd_motion.hpp"
 #include "game/eternal/usercmd_buttons.hpp"
+#include "vkcore/arcade_watch.hpp"
 #include "vkcore/body_follow.hpp"
 #include "vkcore/bug_capture.hpp"
 #include "vkcore/demon_view.hpp"
@@ -439,7 +440,10 @@ MappedInput runMapper() {
     input::MapperContext context;
     context.viewYawRadians = s.viewYawTracking.load(std::memory_order_relaxed);
     context.posture = cfg.seated ? posture::Posture::Seated : roomPosture();
-    const bool menuHold = menu_input::suppressGameplay();
+    // The Fortress's old computer holds gameplay back as a menu does; the controllers are its pad meanwhile
+    // (arcade_watch.hpp).
+    publishArcadeFrame(snapshot.frame);
+    const bool menuHold = menu_input::suppressGameplay() || arcadeScreen() != input::ArcadeScreen::Closed;
     context.menuHold = menuHold;
     context.supportHandOnWeapon = two_hand::supportsWeapon(); // its grip holds the gun (two_hand.hpp)
     context.restWheelBlocked = restWheelBlocked(s);

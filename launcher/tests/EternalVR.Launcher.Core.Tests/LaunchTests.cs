@@ -70,7 +70,7 @@ namespace EternalVR.Launcher.Core.Tests
             // The stereo cvars with per-eye temporal history, TAA by default (docs/VR_STEREO.md), and a small desktop mirror: each eye
             // renders at the headset's size (the render size, docs/rig-findings/render-size.md), not the window's.
             foreach (var arg in new[] { "+r_TAASafeMode 0", "+r_antialiasing 1", "+r_TAAAntiGhosting 0", "+rs_enable 0", "+r_swapInterval 0",
-                                        "+r_fullscreen 0", "+r_windowWidth 1280", "+r_windowHeight 720" })
+                                        "+r_skipGPUTriangleCulling 1", "+r_fullscreen 0", "+r_windowWidth 1280", "+r_windowHeight 720" })
                 Assert.Contains(arg, p.CommandLine);
             Assert.Equal("auto", env["ETERNALVR_RENDER_SIZE"]);
             Assert.Equal("1.00", env["ETERNALVR_RENDER_SCALE"]);

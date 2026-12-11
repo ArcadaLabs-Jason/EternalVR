@@ -14,8 +14,10 @@ yet).
   - Game view: at the join after the render-view build point (RVA 0x6A31B7 in build 25216728), where
     `players[0].view` holds the frame's final origin, axis and FOV. `renderView_t = r14 + d - 0x94`,
     with `d` read from the matched `vieworg` store. Runs on the game-frame thread.
-  - Render latch: after `r = g` in `idRenderWorldLocal::Render` (RVA 0x1CE1464); read-only. It tells
-    which game view the renderer latched, and exposes the previous projection matrix as a check.
+  - Render latch: after `r = g` in `idRenderWorldLocal::Render` (RVA 0x1CE1464), before the matrices are
+    built from `r`. It tells which game view the renderer latched, and when, and exposes the previous
+    projection matrix as a check; with the late latch (`ETERNALVR_LATE_LATCH=1`, off by default) it also
+    turns `r`'s view axis to the head located again there (docs/rig-findings/late-latch.md).
 - Each game frame the hook locates `VIEW` in `LOCAL` at the XR worker's latest `predictedDisplayTime`
   plus one display period (at most 1.5 times the headset's refresh period while the runtime throttles,
   docs/VR_STEREO.md "Pose"), and rewrites the view:
@@ -309,6 +311,7 @@ yet).
 | `ETERNALVR_FOV_CHECK` | 1 | 0 takes every finite eye FOV the runtime gives as the headset's (for a headset narrower than the check allows); it is still read again during the session |
 | `ETERNALVR_KEEP_ACTIVE` | 1 | 0 lets focus changes reach the game (it pauses) |
 | `ETERNALVR_AIM` | head | `view` keeps the game's own aim (render-only head tracking) |
+| `ETERNALVR_LATE_LATCH` | 0 | `1`: at the render's first latch of each game frame the head is located again (for the display time the camera hook predicted) and the view drawn, in mono and under Route S each eye's, and the pose submitted with it take its orientation; the position, the aim, the body and the hands stay the camera hook's; not in cutscenes, menus, a piloted demon or while the game drives the camera. Experimental until a headset look; the launcher's "Fresher head turn (experimental)" (Advanced tab) passes it (docs/rig-findings/late-latch.md). Log: `head: late latch on ...` once, every 10 s `late latch: last 10 s: ...` |
 | `ETERNALVR_SKIP_CINEMATICS` | 0 | 1 holds the skip key while a cutscene plays |
 | `ETERNALVR_CUTSCENE_CUT_REBASE` | 1 | in cutscenes around the player (`ETERNALVR_CUTSCENES=immersive`) each big camera cut, and the end, turn the view so the new shot faces where the head looks (Cutscenes around the player, above); 0 leaves the cuts as the camera makes them |
 | `ETERNALVR_CAMERA_ANIMATIONS` | 0 | 1 plays a hands animation's camera rotation (5 degrees or more) on top of the head-tracked view |

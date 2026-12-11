@@ -29,9 +29,18 @@ void onChoice(long long waitReturnedQpc, double waitFrameMs);
 void onTaken(std::uint64_t value);
 void onCopied(std::uint64_t value);
 
-// XR worker, right before xrEndFrame; the head pose it submits was located at `poseLocatedQpc`
-// (QueryPerformanceCounter; 0: none).
-void beforeEndFrame(long long poseLocatedQpc);
+// The head pose a headset frame submits (QueryPerformanceCounter; 0: none): when it was located, when the
+// camera hook located its game frame's head (the same time unless the late latch located it again), and the
+// render's first and last latch of that frame's view.
+struct PoseQpcs {
+    long long located = 0;
+    long long cameraHook = 0;
+    long long firstLatch = 0;
+    long long lastLatch = 0;
+};
+
+// XR worker, right before xrEndFrame, with the head pose it submits.
+void beforeEndFrame(const PoseQpcs& pose);
 
 // XR worker, every 10 s with the rates line: the `latency:` lines.
 void logSummary();

@@ -198,6 +198,9 @@ void XrPresenter::Impl::onSeqEyeView(std::byte* renderView) {
         stayMono();
         return;
     }
+    if (!nested) { // the late eyes, both from the head eye L's frame was latched with (presenter_late.cpp)
+        ensureLateLatch(record.seq, true, &record);
+    }
     const stereo_seq::EyeViewPlan plan =
         stereo_seq::planEyeView(eye, settings.stereo.seqView, exposureIndexHeld());
     std::optional<xr_math::EngineMatrix> projection;

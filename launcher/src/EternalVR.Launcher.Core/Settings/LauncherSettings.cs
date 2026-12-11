@@ -350,6 +350,7 @@ namespace EternalVR.Launcher.Core.Settings
             s.ReadPacing(map);
             s.ReadLateWait(map);
             s.ReadSharedSun(map);
+            s.ReadLateLatch(map);
             if (map.TryGetValue("foveation", out var fv))
                 s.Foveation = Pick(fv, FoveationMode.Off, ("subtle", FoveationMode.Subtle), ("balanced", FoveationMode.Balanced), ("aggressive", FoveationMode.Aggressive), ("maximum", FoveationMode.Maximum));
             if (map.TryGetValue("cpu_saver", out var cs)) s.CpuSaverAllOn = On(cs);
@@ -449,6 +450,7 @@ namespace EternalVR.Launcher.Core.Settings
             WritePacing(sb);
             WriteLateWait(sb);
             WriteSharedSun(sb);
+            WriteLateLatch(sb);
             if (CpuSaverAllOn) sb.AppendLine("cpu_saver = on");
             foreach (var kv in CpuSaverChoices) sb.AppendLine(CpuSaverKeyPrefix + kv.Key + " = " + (kv.Value ? "on" : "off"));
             WriteRoom(sb);

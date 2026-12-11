@@ -47,6 +47,11 @@ jobs:
       - name: Check that engine internals stay in their folders
         run: python3 tools/check_scope.py
 
+      # The cvars the layer writes are on the lists kept as data, forced-cvars.txt and seq_settings.cpp
+      # (DECISIONS T-092; the known strays are listed in tools/cvar_writes.txt).
+      - name: Check that the layer writes no cvar outside the lists
+        run: python3 tools/check_cvar_writes.py
+
       # One pinned version, because clang-format releases format some constructs differently. A venv
       # keeps pip away from the runner's system Python.
       - name: Check formatting (Linux)

@@ -136,6 +136,7 @@ evr_add_test(evr_pacing_tests
         features/pacing/late_image_tests.cpp
         features/pacing/late_wait_gate_tests.cpp
         features/pacing/pace_policy_tests.cpp
+        features/pacing/pose_timing_tests.cpp
         features/pacing/prediction_period_tests.cpp
         features/pacing/present_latency_tests.cpp
         features/pacing/restart_budget_tests.cpp
@@ -152,6 +153,7 @@ evr_add_test(evr_depth_tests
 evr_add_test(evr_tracking_tests
     SOURCES
         features/tracking/fov_watch_tests.cpp
+        features/tracking/late_latch_tests.cpp
         features/tracking/pose_guard_tests.cpp
     DEPENDS evr_tracking)
 
@@ -178,6 +180,7 @@ evr_add_test(evr_input_tests
         features/input/action_aim_punch_tests.cpp
         features/input/action_aim_tests.cpp
         features/input/aim_smoothing_tests.cpp
+        features/input/arcade_tests.cpp
         features/input/controller_tilt_tests.cpp
         features/input/analog_button_tests.cpp
         features/input/arm_gestures_tests.cpp
@@ -355,6 +358,7 @@ if(TARGET evr_device_features)
             vkcore/held_images_tests.cpp
             vkcore/hook_guard_tests.cpp
             vkcore/job_nodes_tests.cpp
+            vkcore/latch_depth_tests.cpp
             vkcore/light_cull_tests.cpp
             vkcore/log_cap_tests.cpp
             vkcore/parallel_eyes_settings_tests.cpp
@@ -373,7 +377,7 @@ if(TARGET evr_device_features)
             vkcore/view_water_start_tests.cpp
             vkcore/vrs_khr_plan_tests.cpp
         DEPENDS evr_adapter_order evr_code_refs evr_debug_script evr_device_features evr_dump_format evr_game_settings_line
-            evr_game_string evr_parallel_eyes_settings evr_mp_policy evr_vrs_khr_plan evr_ssr_fade_patch evr_stereo_seq)
+            evr_game_string evr_latch_depth evr_parallel_eyes_settings evr_mp_policy evr_vrs_khr_plan evr_ssr_fade_patch evr_stereo_seq)
 endif()
 
 # The shader census tool (tools/shader_census) is tested on synthetic SPIR-V, with no SDK needed.
@@ -430,6 +434,7 @@ evr_add_test(evr_stereo_seq_tests
         stereo_seq/render_idle_tests.cpp
         stereo_seq/scatter_history_tests.cpp
         stereo_seq/screen_space_view_tests.cpp
+        stereo_seq/feature_holds_tests.cpp
         stereo_seq/seq_settings_tests.cpp
         stereo_seq/setting_follow_tests.cpp
         stereo_seq/shared_sun_tests.cpp

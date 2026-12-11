@@ -52,6 +52,7 @@ namespace render_view_object {
 inline constexpr std::size_t kViewIndex = 0x28990;
 inline constexpr std::size_t kLatched = 0x289D0;                // renderView_t r, the latched copy
 inline constexpr std::size_t kProjection = 0x29340;             // projectionMatrix built by the latch
+inline constexpr std::size_t kInverseViewMatrix = 0x29400;      // inverseViewMatrix built by the latch
 inline constexpr std::size_t kCenteredViewProjection = 0x296B0; // built by the latch (RVA 0x1CE1400)
 inline constexpr std::size_t kOwningWorld = 0x29918;
 inline constexpr std::size_t kSize = 0x29950;

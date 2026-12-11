@@ -2,11 +2,12 @@
 
 // The comfort vignette's pulse for a launch (vignette.hpp): a jump pad or a booster throws the player (the
 // launch hooks, vkcore/bhaptics_launch.cpp), or the Sentinel Hammer's slam throws the player up and drives
-// them down (the held hammer's slam start time, SlamWatch below, vkcore/game_motion.cpp). That is motion the
-// player sees but does not make with the body, like the stick's. The pulse comes in fast, holds while the
-// launch carries the player (until the feet are on the ground again, within a limit sized to the launch) and
-// goes out gently; the vignette's look (Light, Strong) stays the player's. Pure: time in seconds on any
-// steady clock.
+// them down (the held hammer's slam start time, SlamWatch below, vkcore/game_motion.cpp), or the Super
+// Shotgun's Meat Hook pulls the player to a demon (HookWatch below, vkcore/meathook_watch.cpp). That is
+// motion the player sees but does not make with the body, like the stick's. The pulse comes in fast, holds
+// while the launch carries the player (until the feet are on the ground again, within a limit sized to the
+// launch) and goes out gently; the vignette's look (Light, Strong) stays the player's. Pure: time in seconds
+// on any steady clock.
 
 #include <cstdint>
 
@@ -95,6 +96,38 @@ public:
 private:
     bool have_ = false;
     std::int64_t last_ = 0;
+};
+
+// One tick's reading of the Super Shotgun's Meat Hook: whether it holds a demon (the game's hookedAI) and
+// which (its spawn id). `valid` false when it could not be read.
+struct HookReading {
+    bool valid = false;
+    bool holding = false;
+    std::uint32_t demon = 0;
+};
+
+// The longest a Meat Hook pull holds the pulse, landed or not: the hook's 25 m range at the pull's speed on
+// the test PC (about 19 m/s) is 1.3 s, and the fall after it.
+inline constexpr float kMeatHookHoldSeconds = 3.0f;
+
+// The Meat Hook's pull: the hook holds a demon (hookedAI) from the catch, and the game lets go of it about a
+// fifth of a second later, while the player still flies (the test PC: hooked for 0.2 s of a 0.4 s pull at
+// about 19 m/s, then the fall). So the pull starts the pulse when the hook names a demon it did not name in
+// the reading before (none before, or another demon: a second hook while the first pull carries the player),
+// and the pulse holds until the feet are down (LaunchPulse::ground), not while the demon is held. The first
+// reading, and the first after a failed one or a reset (meathook_watch.cpp resets it whenever the Super
+// Shotgun's object changes or goes: a swap, a load), only set the base: a hook already holding a demon then
+// is not a pull seen starting.
+class HookWatch {
+public:
+    // One tick's reading. True when a pull started.
+    bool update(const HookReading& r);
+    void reset() { *this = HookWatch(); }
+
+private:
+    bool have_ = false;
+    bool lastHolding_ = false;
+    std::uint32_t lastDemon_ = 0;
 };
 
 } // namespace evr::comfort

@@ -68,6 +68,11 @@ r_refractionTAA | 0 | stereo
 r_raytracedReflectionsTemporalUpscaleQuality | 0 | stereo
 rs_enable | 0 | stereo
 r_swapInterval | 0 | stereo
+# GPU triangle culling's occlusion test uses one viewpoint's depth, not conservative for an eye beside it (T-038);
+# off on every vendor (T-073). Its help text says it runs only on consoles and AMD cards, so on NVIDIA nothing
+# changes. Stereo only: mono renders one view. On the command line alone the game read 0 at the first present
+# (test PC, 2026-11-22), so the layer holds it at run time too (stereoCullingCvar in seq_settings.cpp).
+r_skipGPUTriangleCulling | 1 | stereo
 # The window's mode and size, in mono too with the render size: the one image then starts at the render size (the
 # runtime's recommendation fitted into one eye's pixel budget, docs/VR_HEAD_TRACKED.md "Render size") in a small
 # windowed mirror, not at the flat game's full-screen resolution. Without the render size mono keeps the player's

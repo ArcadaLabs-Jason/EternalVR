@@ -106,11 +106,20 @@ void PresentLatency::copied(std::uint64_t value, double now) {
 }
 
 void PresentLatency::endCalled(double now, double poseLocated) {
+    PoseTimes pose;
+    pose.located = poseLocated;
+    endCalled(now, pose);
+}
+
+void PresentLatency::endCalled(double now, const PoseTimes& pose) {
     for (const std::uint64_t value : copiedThisFrame_) {
         for (auto it = open_.begin(); it != open_.end(); ++it) {
             if (it->value == value) {
                 it->endCalled = now;
-                it->poseLocated = poseLocated;
+                it->poseLocated = pose.located;
+                it->poseCameraHook = pose.cameraHook;
+                it->poseFirstLatch = pose.firstLatch;
+                it->poseLastLatch = pose.lastLatch;
                 finish(*it, true);
                 open_.erase(it);
                 break;

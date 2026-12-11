@@ -137,7 +137,7 @@ Function 0x6A2C10 (`this` = map instance, `rdx` = `gameFrameReturn_t*`), called 
 So the camera hook can (a) patch after 0x6A31B0 and rewrite `players[0].view` (origin, axis, and FOV
 through `fov_x/fov_y` at +0x28/+0x2C), or (b) wrap vslots 0x470/0x478 and filter on the return
 addresses above, the approach that worked for DOOM 2016 VR. (a) also covers the cinematic path. Thread: game frame
-(RunFrame), [U] which OS thread.
+(RunFrame), run as a job on any of the engine's job worker threads, not one OS thread (section 7b) [rig].
 
 ### 4.3 Engine submit and render entry
 
@@ -152,7 +152,7 @@ addresses above, the approach that worked for DOOM 2016 VR. (a) also covers the 
 Thread picture (static): game side = `RunFrame` -> 0x6A2C10 writes `gameFrameReturn_t`;
 `idCommonLocal::Frame` hands screen views to the render system; the render thread
 (`idRenderThread` 0x1CDE500 -> 0x1CDAFE0 render DAG -> jobs) latches `r` from `g` and builds matrices.
-Pipeline depth is [U] (open question 17).
+Pipeline depth: one game frame between the camera hook and the present (section 7b) [rig].
 
 ## 5. Signatures (this build, each matches once in `.text`)
 
@@ -200,6 +200,66 @@ view-axis/origin virtuals and filter on the caller's return address. In Eternal 
 7. Try `useExplicitProjectionMatrix` (+0x90) with an asymmetric matrix in `players[0].view`, for per-eye
    projection without patching code.
 8. Hardware write breakpoint on `idView+0xB8` (`gameview.fov_x`): find the FOV writer.
+
+## 7a. Frame-rate cap and dynamic resolution (open question 20, T-047; 2026-11-22)
+
+**The Video menu has no frame-rate limit** in build 25216728 [static, rig]. The exe's settings strings
+(`#str_code_settings_video_*`) name, among the frame-rate items, only Vertical Sync (Off, On, Adaptive, Triple
+buffered: `r_swapInterval`) and Resolution Scaling's Target Framerate (the dynamic resolution's target, saved in
+the profile as `advResolutionScalingTargetFrameRate`, 60 on the test PC); every Video setting the profile keeps
+was read from the test PC's `profile.bin`, and none is a frame-rate cap (`reference/content/eternal-settings-menu.md`
+agrees).
+
+**The engine's cap is `com_adaptiveTickMaxHz`** ("max game hz", 1000 by default in the 2024 cvar list): the game's
+tick rate on its own clock, set by nothing in the menus, only from the console or the command line (the dormant VR
+path raises it to at least 120, `stereo-reentry.md`). Read live on the test PC at session start in a Route S run
+(`ETERNALVR_DEBUG_CVARS` `name=?` entries, which only log; run `20261122-133922-qa-baseline`) [rig]:
+
+| Cvar | Read | |
+|---|---|---|
+| `com_adaptiveTickMaxHz` | 1000 | the cap: far above any headset's rate, so no cap in effect |
+| `com_adaptiveTickMinHz` | 30 | |
+| `com_adaptiveTick` | 1 | |
+| `com_frameLockHz`, `com_frameLockMode` | 0, 0 | no frame lock |
+| `r_forceRenderHz`, `com_forceImmediateHz` | -1, -1 | not forced |
+| `r_swapInterval` | 0 | vsync off (the stereo command line's value) |
+| `r_enableResolutionScale` | 1 | |
+| `rs_enable` | 1, then 0 at 10.1 s | 0 is the stereo set's hold [inferred: which write took it there is not logged] |
+
+**Dynamic resolution** is `rs_enable` (its readers and the scale compare: `stereo-routes.md`, from type info),
+forced to 0 under Route S. Which of `rs_enable` and `r_enableResolutionScale` the menu's Resolution Scaling Mode
+writes is still not seen on the rig: both read 1 at session start while the profile's mode was Off.
+
+Since 0.1.103 the layer's `game settings:` line logs `com_adaptiveTickMaxHz` next to `rs_enable` and
+`r_swapInterval` (`vkcore/game_settings_line.cpp`), so every session's log has the three pacing cvars of T-047.
+The layer does not hold the cap: T-047's "the game's frame-rate cap off" is met while nothing sets it below the
+headset's rate; a player's own `+com_adaptiveTickMaxHz` would show on that line.
+
+## 7b. The build point's thread and the pipeline depth (open question 17, PLAN 1.17; 2026-11-22)
+
+Measured on the test PC with the layer's own hooks (the camera hook at the build point, the render latch hook in
+`idRenderWorldLocal::Render`, the present hook), OpenXR-Simulator, e1m2, 40 s in play per run; runs
+`depth-stereo-trace`, `depth-stereo-held`, `depth-mono-off`, `depth-mono-held` (`docs/rig-findings/box-run.md`)
+[rig, log]:
+
+- **Thread.** The build point does not run on one OS thread. With every game view traced
+  (`ETERNALVR_TEST_CAMERA_TRACE=all`), the camera hook ran on 8 different threads over 40 s (from 18 to 35 views
+  each in the trace's sample), the engine's job workers: the game frame (`RunFrame`) is a job. The render latch
+  runs on the same workers (4 of them in its first 12 lines), and the present on the render thread.
+- **The build point comes first.** Every render latch the layer matched took the view the camera hook had
+  written last: 1,800 to 4,100 latches in each 10 s, 0 of them one or more views behind the newest, in Route S
+  (held or not) and in head-tracked mono (held or not). The latch's render view is the frame's own: the game
+  frame's view is built, then latched for the render in the same frame's job graph, before the Umbra request and
+  the other visibility inputs, which the per-eye hook (RVA 0x1C754BC) also precedes (docs/VR_STEREO.md, "How
+  Route S works").
+- **Depth.** At the present, the image carries the view one game frame older than the newest the camera hook
+  has written: `average 1.00 frame(s) behind the newest` in every 10 s line of head-tracked mono in play (0.99 once), with the game
+  held to the headset (`ETERNALVR_PACE=headset`) and without (off). So the engine's pipeline depth from the build
+  point to the present is one frame: while the render thread presents frame N, the game frame N + 1 has already
+  built its view. Frames in GPU flight after the present are not measured here.
+
+Since the box-run branch the render latch's 10 s line (`latch: the view each latch took against the newest the
+camera hook had written, since the last line: ...`) carries this count in every session (`vkcore/latch_depth.*`).
 
 ## 8. Scripts
 

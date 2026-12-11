@@ -28,6 +28,7 @@
 // images.
 
 #include "features/pacing/unseen_hold.hpp"
+#include "vkcore/present_latency.hpp"
 
 #include <atomic>
 #include <cstdint>
@@ -52,9 +53,9 @@ void onHandOver();
 // choice first).
 void onHeadsetFrame(std::int64_t periodNs, long long frameStartQpc, double waitFrameMs);
 
-// XR worker, right before xrEndFrame (release-to-present timing), with when the head pose it submits was
-// located (QueryPerformanceCounter; 0: none).
-void beforeEndFrame(long long poseLocatedQpc);
+// XR worker, right before xrEndFrame (release-to-present timing), with the times of the head pose it submits
+// (present_latency.hpp).
+void beforeEndFrame(const present_latency::PoseQpcs& pose);
 
 // XR worker, when a headset frame begins (before updateImage chooses), its xrWaitFrame having returned at
 // `frameStartQpc` (QueryPerformanceCounter): held, waits for the image the game is still drawing, within the

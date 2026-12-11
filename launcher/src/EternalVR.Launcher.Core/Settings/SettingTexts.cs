@@ -311,6 +311,9 @@ namespace EternalVR.Launcher.Core.Settings
                 + "processor sets the pace, and nothing when the graphics card does. Only in stereo, without Parallel Eye "
                 + "Rendering or Alternate eyes. Off by default. For testing: not yet tried in a headset; a shadow that "
                 + "looks different in one eye is what to look for."),
+            [Setting.LateLatch] = new Text("Fresher head turn (experimental)",
+                "Turns each frame to where your head points when the game starts drawing it, 5 to 9 ms later than now, "
+                + "so the picture follows your head a little more closely. Off by default; not yet tried in a headset."),
             [Setting.WorldSize] = new Text("World size",
                 "How big the world feels around you. 1.00 is the game's own scale."),
             [Setting.EyeDistance] = new Text("Eye distance",

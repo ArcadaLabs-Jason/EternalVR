@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 
@@ -282,4 +283,111 @@ TEST_CASE("slam watch: a lower time after a load is a new base, not a slam") {
     CHECK_FALSE(watch.update(held(1200000)));
     // The next slam after the load still starts.
     CHECK(watch.update(held(2500000)));
+}
+
+namespace {
+
+constexpr std::uint32_t kZombie = 0x5A3;
+constexpr std::uint32_t kImp = 0x7B1;
+HookReading hooked(std::uint32_t id) {
+    return {true, true, id};
+}
+constexpr HookReading kHookFree{true, false, 0};
+constexpr HookReading kHookUnread{};
+
+} // namespace
+
+TEST_CASE("hook watch: a pull starts when the hook holds a demon it did not hold the tick before") {
+    HookWatch watch;
+    // The first reading only sets the base, even one already holding a demon (a load).
+    CHECK_FALSE(watch.update(hooked(kZombie)));
+    CHECK_FALSE(watch.update(hooked(kZombie)));
+    CHECK_FALSE(watch.update(kHookFree));
+    // The catch: once, not for every tick the demon is held.
+    CHECK(watch.update(hooked(kZombie)));
+    CHECK_FALSE(watch.update(hooked(kZombie)));
+    // The game lets go mid-flight: nothing; the same demon hooked again is a new pull.
+    CHECK_FALSE(watch.update(kHookFree));
+    CHECK(watch.update(hooked(kZombie)));
+    // Another demon hooked while the first is still held (a second pull in the air).
+    CHECK(watch.update(hooked(kImp)));
+    // A failed read: the next reading is a base again, whatever it holds.
+    CHECK_FALSE(watch.update(kHookUnread));
+    CHECK_FALSE(watch.update(hooked(kZombie)));
+    CHECK_FALSE(watch.update(kHookFree));
+    CHECK(watch.update(hooked(kImp)));
+    watch.reset();
+    CHECK_FALSE(watch.update(hooked(kImp)));
+}
+
+TEST_CASE("hook watch: after a reset (a swap off the Super Shotgun, a load) the first reading is a base") {
+    HookWatch watch;
+    CHECK_FALSE(watch.update(kHookFree));
+    // Mid-pull the weapon goes (meathook_watch.cpp resets the watch on any change of the weapon's object).
+    CHECK(watch.update(hooked(kZombie)));
+    watch.reset();
+    // Back with a stale or recycled hookedAI on the new object's first tick: a base, no pull.
+    CHECK_FALSE(watch.update(hooked(kImp)));
+    CHECK_FALSE(watch.update(hooked(kImp)));
+    // The next real catch after the base still counts.
+    CHECK_FALSE(watch.update(kHookFree));
+    CHECK(watch.update(hooked(kZombie)));
+    // A reset with nothing held, then a catch on the first reading: a base too (missed, never invented).
+    watch.reset();
+    CHECK_FALSE(watch.update(hooked(kZombie)));
+}
+
+TEST_CASE("hook watch and launch pulse: the vignette holds through the whole pull until the feet are down") {
+    // meathook-hand on the test PC (2026-11-22, trial 1): on the ground, the catch at 0 s (hooked), the game
+    // lets go of the demon 0.22 s in while the player still flies at 19 m/s, the pull over at about 0.4 s and
+    // the feet down at 0.6 s. Before: only the catch's 46 ms forced view counted.
+    HookWatch watch;
+    LaunchPulse pulse;
+    const LaunchPulseTiming timing;
+    CHECK_FALSE(watch.update(kHookFree)); // the Super Shotgun up, no demon held
+    double t = 10.0;
+    for (int i = 0; i < 30; ++i, t += kFrame) {
+        CHECK_FALSE(watch.update(kHookFree));
+        pulse.ground(t, true);
+        CHECK(pulse.amount(t) == 0.0f);
+    }
+    const double catchAt = t;
+    REQUIRE(watch.update(hooked(kZombie)));
+    pulse.launch(catchAt, kMeatHookHoldSeconds);
+    pulse.ground(catchAt, true); // the catch's frame: still standing
+    float least = 1.0f;
+    for (t = catchAt + kFrame; t < catchAt + 0.6; t += kFrame) {
+        const bool held = t < catchAt + 0.22;
+        CHECK_FALSE(watch.update(held ? hooked(kZombie) : kHookFree));
+        pulse.ground(t, false);
+        if (t >= catchAt + timing.riseSeconds) {
+            least = std::min(least, pulse.amount(t));
+        }
+    }
+    // Full from the rise to the landing: the flight after the game let go of the demon included.
+    CHECK(least == 1.0f);
+    const double land = t;
+    pulse.ground(land, true);
+    CHECK(pulse.landed());
+    CHECK(pulse.holdEnd() == doctest::Approx(land));
+    CHECK(pulse.amount(land + timing.fallSeconds * 0.5) > 0.0f);
+    CHECK(pulse.amount(land + timing.fallSeconds + kFrame) == 0.0f);
+    CHECK_FALSE(pulse.active(land + timing.fallSeconds + kFrame));
+}
+
+TEST_CASE("hook watch and launch pulse: a pull never seen landing ends at its limit") {
+    HookWatch watch;
+    LaunchPulse pulse;
+    CHECK_FALSE(watch.update(kHookFree));
+    REQUIRE(watch.update(hooked(kImp)));
+    pulse.launch(1.0, kMeatHookHoldSeconds);
+    pulse.ground(1.1, false);
+    CHECK(pulse.amount(1.0 + kMeatHookHoldSeconds - 0.01) == 1.0f);
+    CHECK(pulse.holdEnd() == doctest::Approx(1.0 + kMeatHookHoldSeconds));
+    // A pull along the floor that never lifts the player ends like any such launch.
+    LaunchPulse floor;
+    floor.launch(5.0, kMeatHookHoldSeconds);
+    floor.ground(5.0 + LaunchPulseTiming{}.leaveGroundSeconds, true);
+    CHECK(floor.landed());
+    CHECK(floor.holdEnd() < 5.0 + kMeatHookHoldSeconds);
 }

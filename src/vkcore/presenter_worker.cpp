@@ -148,6 +148,11 @@ void XrPresenter::Impl::runWorkerStages() {
         if (settings.poseLead) {
             EVR_LOG("head: pose lead on: the head and hands are predicted for when frames are shown");
         }
+        if (settings.lateLatch) {
+            EVR_LOG("head: late latch on (ETERNALVR_LATE_LATCH=1): the head is located again at the render's "
+                    "first latch of each game frame, and the view drawn and the pose submitted take its "
+                    "orientation (mono and Route S; not in cutscenes, menus or the game's camera)");
+        }
         if (settings.swayPeriod > 0.0f) {
             EVR_LOG("head: test sway on: yaw %.1f deg, pitch %.1f deg, period %.1f s around a %.1f deg turn "
                     "and a %.1f deg tilt, added to the tracked pose",

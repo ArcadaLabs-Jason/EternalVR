@@ -86,7 +86,7 @@ void onGameViewHook(const HookRegisters& regs) {
 void onRenderLatchHook(const HookRegisters& regs) {
     std::shared_lock lock(g_sinkMutex);
     if (g_sink) {
-        const auto* r = reinterpret_cast<const std::byte*>(static_cast<std::intptr_t>(regs.rdi) + g_rFromRdi);
+        auto* r = reinterpret_cast<std::byte*>(static_cast<std::intptr_t>(regs.rdi) + g_rFromRdi);
         g_sink->onRenderLatch(r, reinterpret_cast<const float*>(r + render_view::kSize));
     }
 }

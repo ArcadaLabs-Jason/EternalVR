@@ -3,6 +3,7 @@ evr_add_module(evr_input
         action_aim.cpp
         aim_smoothing.cpp
         analog_button.cpp
+        arcade.cpp
         arm_gestures.cpp
         binding_compiler.cpp
         binding_keys.cpp

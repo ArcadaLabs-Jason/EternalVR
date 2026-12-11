@@ -4,7 +4,7 @@
 # restarts the session (restart_budget.hpp), the runtime holding frames in xrEndFrame (runtime_hold_watch.hpp),
 # how far ahead the head is predicted (prediction_period.hpp), which image the XR worker shows (slot_choice.hpp),
 # how far the game is held back while nobody can see its frames (unseen_hold.hpp), how the held game waits for the
-# headset's frame (held_spin.hpp).
+# headset's frame (held_spin.hpp), the pose's timing against the M3 bound (pose_timing.hpp).
 # No OpenXR or Windows here.
 evr_add_module(evr_pacing
     SOURCES
@@ -14,6 +14,7 @@ evr_add_module(evr_pacing
         late_image.cpp
         late_wait_gate.cpp
         pace_policy.cpp
+        pose_timing.cpp
         prediction_period.cpp
         present_latency.cpp
         restart_budget.cpp

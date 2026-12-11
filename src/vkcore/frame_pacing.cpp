@@ -323,8 +323,8 @@ void onHeadsetFrame(std::int64_t periodNs, long long frameStartQpc, double waitF
     }
 }
 
-void beforeEndFrame(long long poseLocatedQpc) {
-    present_latency::beforeEndFrame(poseLocatedQpc);
+void beforeEndFrame(const present_latency::PoseQpcs& pose) {
+    present_latency::beforeEndFrame(pose);
 }
 
 void noteShown(std::uint64_t seq, std::int64_t lateNs) {

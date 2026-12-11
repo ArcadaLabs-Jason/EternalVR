@@ -57,6 +57,10 @@ constexpr SettingCvar kCvars[] = {
     // Display and view.
     {"r_hdrDisplay", K::Bool},
     {"r_swapInterval", K::Int},
+    // The engine's frame-rate cap ("max game hz", 1000 by default). The Video menu has no frame-rate limit,
+    // so this is the only cap, set by nothing but the console or the command line (docs/rig-findings/
+    // engine-facts.md, section 7a). Logged with vsync and dynamic resolution: the pacing set of T-047.
+    {"com_adaptiveTickMaxHz", K::Int, "frame-rate cap, not in the menu"},
     {"r_fullscreen", K::Int},
     {"g_fov", K::Int},
 };

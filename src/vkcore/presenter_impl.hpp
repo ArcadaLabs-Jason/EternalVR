@@ -20,6 +20,7 @@
 #include "ui_layer/ui_settings.hpp"
 #include "vkcore/controllers.hpp"
 #include "vkcore/copy_gpu_timer.hpp"
+#include "vkcore/latch_depth.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/player_aim.hpp"
 #include "vkcore/presenter_cutscene.hpp"
@@ -183,8 +184,30 @@ struct XrPresenter::Impl final : ViewHookSink,
     // The render latch runs on several render job threads at once.
     std::atomic<std::uint64_t> latchMatched{0};
     std::atomic<std::uint64_t> latchUnmatched{0};
+    // Matched latches since the last 10 s line, by how far their view trailed the newest (latch_depth.hpp).
+    std::array<std::atomic<std::uint64_t>, latch_depth::kBuckets> latchBehind{};
     std::atomic<ULONGLONG> lastLatchStatsTicks{0};
     std::atomic<int> loggedLatches{0};
+    // The late latch (presenter_late.cpp; ETERNALVR_LATE_LATCH=1), counted for the latch's 10 s line; the
+    // camera hook to its frame's first latch is counted in every session.
+    struct LateLatchStats {
+        std::atomic<std::uint64_t> applied{0};
+        std::atomic<std::uint64_t> notLocated{0}; // the head could not be located again
+        std::atomic<std::uint64_t> tooFar{0};     // turned further than late_latch::kMaxTurnDegrees
+        std::array<std::atomic<std::uint64_t>, static_cast<std::size_t>(tracking::late_latch::Gate::kCount)>
+            kept{};
+        std::atomic<std::uint64_t> turnMilliDegrees{0};
+        std::atomic<std::uint64_t> turnMaxMilliDegrees{0};
+        std::atomic<std::uint64_t> gainMicros{0}; // the late head located after the camera hook's
+        std::atomic<std::uint64_t> drewLate{0};   // a later latch's previous render drew the late axis
+        std::atomic<std::uint64_t> drewEarly{0};
+        std::atomic<std::uint64_t> lagMicros{0};
+        std::atomic<std::uint64_t> lagMaxMicros{0};
+        std::atomic<std::uint64_t> lagCount{0};
+        std::atomic<std::uint64_t> axisStepped{0}; // camera hook axes stepped off an earlier frame's bits
+    };
+    LateLatchStats lateStats;
+    std::mutex lateMutex; // held across one frame's decision (presenter_late.cpp)
     ULONGLONG lastHookStatsTicks = 0;
     bool loggedFirstGameView = false;
     bool loggedBadAxis = false;
@@ -210,7 +233,22 @@ struct XrPresenter::Impl final : ViewHookSink,
         return menuUp.load(std::memory_order_relaxed) ||
                (padMenuUp.load(std::memory_order_relaxed) && !cutscene);
     }
-    void onRenderLatch(const std::byte* renderView, const float* previousProjection) override;
+    void onRenderLatch(std::byte* renderView, const float* previousProjection) override;
+    // The late latch (presenter_late.cpp). Camera hook: the frame's base and whether a late head may turn it.
+    void noteLateBase(ViewRecord& record, const xr_math::IdViewAxis& body, Quat headGame, bool gameCamera);
+    // Render job threads: the late head of game frame `seq`, located now when `mayLocate` and no latch of the
+    // frame decided yet, else the one decided. True when the frame is drawn late; `out` (if given) then gets
+    // its record.
+    bool ensureLateLatch(std::uint64_t seq, bool mayLocate, ViewRecord* out);
+    // The render latch matched game frame `seq` (`first`: its first latch): the late axis into the latched
+    // view, and on a later latch the check that its previous render drew it.
+    void lateLatchView(std::byte* renderView, std::uint64_t seq, bool first, const float* previousProjection);
+    void noteFirstLatch(LONGLONG cameraHook,
+                        LONGLONG now); // every session: the camera hook to the first latch
+    // Camera hook, the late latch on: `axis` with bits no record in the history has
+    // (late_latch::distinctAxis).
+    std::array<float, 9> distinctFromHistory(const std::array<float, 9>& axis);
+    void logLateLatch(); // with the latch's 10 s line
     bool latestView(ViewRecord& out, std::uint64_t& gap);
     // The view a present shows: latestView's, or under Parallel Eye game frame `pick` (eye 1's; 0: none).
     bool viewForPresent(std::uint64_t pick, ViewRecord& out, std::uint64_t& gap);
@@ -482,6 +520,8 @@ struct XrPresenter::Impl final : ViewHookSink,
     void openFrameLog();
     void noteShownView(const XrFrameState& state);
     void logFrame(const XrFrameState& state);
+    void notePoseTiming(const XrFrameState& state); // presenter_frame_log.cpp
+    XrTime xrTimeOfQpc(LONGLONG qpc);               // 0: no conversion (presenter_frame_log.cpp)
     // Worker, after each frame (presenter_clock.cpp): the runtime's clock; a stall restarts the session.
     void watchFrameClock(const XrFrameState& state);
     // Worker, after each frame: the display period's watch and, every 10 s, the xr line and the statistics.

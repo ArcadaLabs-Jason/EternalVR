@@ -573,6 +573,8 @@ bool swimFistsHeld();
 // The hook on the game's left-hand modifier, which also bends the weapon arm (`weaponArmInstalled`).
 bool installOffhandHook(bool& weaponArmInstalled);
 bool installXInputHook();
+// The same replacement for the Fortress's old computer alone (arcade_watch.hpp).
+bool installArcadePadHook();
 bool installRumbleHook();
 bool installFacingHook();
 bool installClimbHook();

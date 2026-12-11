@@ -71,6 +71,12 @@ target_include_directories(evr_game_settings_line PUBLIC "${PROJECT_SOURCE_DIR}/
 target_compile_features(evr_game_settings_line PUBLIC cxx_std_20)
 target_link_libraries(evr_game_settings_line PRIVATE evr_warnings)
 
+# How far the render latch trails the camera hook (latch_depth.hpp), tested without the game.
+add_library(evr_latch_depth STATIC latch_depth.cpp)
+target_include_directories(evr_latch_depth PUBLIC "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(evr_latch_depth PUBLIC cxx_std_20)
+target_link_libraries(evr_latch_depth PRIVATE evr_warnings)
+
 # Parallel Eye Rendering's switch and what it selects (parallel_eyes_settings.hpp), tested without the game.
 add_library(evr_parallel_eyes_settings STATIC parallel_eyes_settings.cpp)
 target_include_directories(evr_parallel_eyes_settings PUBLIC "${PROJECT_SOURCE_DIR}/src")
@@ -80,6 +86,7 @@ target_link_libraries(evr_parallel_eyes_settings PUBLIC evr_stereo_seq PRIVATE e
 add_library(evr_layer SHARED
     adapter_steer.cpp
     adapter_steer_probe.cpp
+    arcade_watch.cpp
     backdrop_probe.cpp
     bin_tile_hooks.cpp
     body_follow.cpp
@@ -194,6 +201,7 @@ add_library(evr_layer SHARED
     presenter_markers.cpp
     presenter_gun_crosshair.cpp
     presenter_perf.cpp
+    presenter_late.cpp
     presenter_latch.cpp
     presenter_ring.cpp
     presenter_seq.cpp
@@ -400,6 +408,7 @@ target_link_libraries(evr_layer PRIVATE
     evr_dump_format
     evr_game_settings_line
     evr_game_string
+    evr_latch_depth
     evr_parallel_eyes_settings
     evr_vrs_khr_plan
     evr_ssr_fade_patch

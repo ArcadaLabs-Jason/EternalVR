@@ -213,4 +213,26 @@ TEST_CASE("a record keeps when the pose its frame submitted was located, or none
     REQUIRE(w.records.size() == 2);
     CHECK(w.records[0].poseLocated == doctest::Approx(0.98));
     CHECK(std::isnan(w.records[1].poseLocated));
+    CHECK(std::isnan(w.records[0].poseCameraHook));
+}
+
+TEST_CASE("a record keeps the camera hook's location and the latches of a pose located again") {
+    PresentLatency p;
+    p.keepRecords(true);
+    p.handOver(1, 0.99);
+    frameAt(p, 1.0);
+    p.slotTaken(1, 1.0 + 0.5 * kMs);
+    p.copied(1, 1.0 + 1.0 * kMs);
+    PoseTimes pose;
+    pose.located = 0.985;
+    pose.cameraHook = 0.975;
+    pose.firstLatch = 0.984;
+    pose.lastLatch = 0.987;
+    p.endCalled(1.0 + 1.5 * kMs, pose);
+    const LatencyWindow w = p.take();
+    REQUIRE(w.records.size() == 1);
+    CHECK(w.records[0].poseLocated == doctest::Approx(0.985));
+    CHECK(w.records[0].poseCameraHook == doctest::Approx(0.975));
+    CHECK(w.records[0].poseFirstLatch == doctest::Approx(0.984));
+    CHECK(w.records[0].poseLastLatch == doctest::Approx(0.987));
 }

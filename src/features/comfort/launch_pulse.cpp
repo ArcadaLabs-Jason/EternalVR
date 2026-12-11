@@ -119,4 +119,16 @@ bool SlamWatch::update(const HammerReading& r) {
     return slam;
 }
 
+bool HookWatch::update(const HookReading& r) {
+    if (!r.valid) {
+        have_ = false;
+        return false;
+    }
+    const bool pull = have_ && r.holding && (!lastHolding_ || r.demon != lastDemon_);
+    have_ = true;
+    lastHolding_ = r.holding;
+    lastDemon_ = r.demon;
+    return pull;
+}
+
 } // namespace evr::comfort

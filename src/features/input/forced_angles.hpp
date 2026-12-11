@@ -12,12 +12,13 @@
 // the camera and could push the player out of the animation.
 //
 // A climbable wall is the one state that yields everything but the aim: with the wall-climb cvars the layer
-// holds (kClimbLookCvars) the view there is the player's own, and it follows the head under hand aim too, so
-// the wall-climb mechanic's jump goes where the player looks (climb_hook.cpp). The viewmodel, the shots and
-// the off hand leave the game alone as for any forced view. A foreign SetViewAngles does not end that state:
-// on the wall the game calls it every tick to apply the climb animation's deltas to the player (returning
-// to RVA 0x138F33B in Steam build 25216728) and once when the player lets go (DisconnectFromWall, 0x13B4677),
-// both with the player's own angles. A cutscene and the view inhibit bits still take the view from the head.
+// holds (stereo_seq::climbLookCvars) the view there is the player's own, and it follows the head under hand
+// aim too, so the wall-climb mechanic's jump goes where the player looks (climb_hook.cpp). The viewmodel, the
+// shots and the off hand leave the game alone as for any forced view. A foreign SetViewAngles does not end
+// that state: on the wall the game calls it every tick to apply the climb animation's deltas to the player
+// (returning to RVA 0x138F33B in Steam build 25216728) and once when the player lets go (DisconnectFromWall,
+// 0x13B4677), both with the player's own angles. A cutscene and the view inhibit bits still take the view
+// from the head.
 //
 // The weapon wheel yields only the aim: while it is up the game sets the view and button inhibit bits (0x18)
 // and leaves the view alone, but nothing forces it, so the gun, the off hand, the shots and the head's place
@@ -89,25 +90,13 @@ private:
     std::uint64_t episodes_ = 0;
 };
 
-// The cvars held while the view on a climbable wall is the player's own: the wall-climb mechanic then leaves
-// the view to the player's own update (no view inhibit bit, no SetViewAngles every tick) and does not push
-// the view out of its dead zone below the eye (which it would do with SetViewAngles).
-struct ClimbCvar {
-    std::string_view name;
-    std::string_view value;
-};
-inline constexpr std::array<ClimbCvar, 2> kClimbLookCvars{{
-    {"wallclimb_takeoverViewAngles", "0"},
-    {"wallclimb_deadZone_enable", "0"},
-}};
-
 // ETERNALVR_CLIMB_LOOK: on unless it is "0" or "off" (any case); unset or empty is on.
 bool climbLookSwitch(std::wstring_view value);
 
 // What the layer does with the climb-look cvars in a frame.
 enum class ClimbCvarAction : std::uint8_t {
     None,
-    Hold,    // write kClimbLookCvars where the game's value differs
+    Hold,    // write the climb-look cvars (stereo_seq::climbLookCvars) where the game's value differs
     Restore, // write back the game's own values saved before the first write
 };
 

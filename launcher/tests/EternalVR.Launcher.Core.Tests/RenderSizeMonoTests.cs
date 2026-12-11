@@ -45,8 +45,9 @@ namespace EternalVR.Launcher.Core.Tests
             Assert.Equal("1", env["ETERNALVR_UI_LAYER"]);
             Assert.Equal("wrist", env["ETERNALVR_HUD"]);
             Assert.Equal("head", env["ETERNALVR_AIM"]);
-            // The stereo cvars stay out: the game's own anti-aliasing, dynamic resolution and vsync.
-            foreach (var name in new[] { "r_TAASafeMode", "r_antialiasing", "r_TAAAntiGhosting", "rs_enable", "r_swapInterval" })
+            // The stereo cvars stay out: the game's own anti-aliasing, dynamic resolution, vsync and GPU triangle culling.
+            foreach (var name in new[] { "r_TAASafeMode", "r_antialiasing", "r_TAAAntiGhosting", "rs_enable", "r_swapInterval",
+                                         "r_skipGPUTriangleCulling" })
                 Assert.DoesNotContain("+" + name, p.CommandLine);
             Assert.Contains("+r_hdrDisplay 0", p.CommandLine);
             // The one image at the render size (decided in-game without the runtime's answer), windowed in the desktop mirror.

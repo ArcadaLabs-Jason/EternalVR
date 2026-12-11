@@ -349,11 +349,12 @@ TEST_CASE("window cvars: without a size on the command line, ETERNALVR_WINDOW's"
     }
 }
 
-TEST_CASE("VR held cvars: the comfort set and the HUD Scale at Large, which yields to the game's menu") {
+TEST_CASE(
+    "VR held cvars: the comfort set, the HUD Scale at Large (it yields to the game's menu), culling off") {
     // What Route S (runtime_cvars.cpp) and Parallel Eye Rendering (runtime_cvars_pe.cpp) hold.
     const auto held = evr::stereo_seq::stereoVrHeldCvars();
     const auto& comfort = evr::stereo_seq::stereoComfortCvars();
-    REQUIRE(held.size() == comfort.size() + 1);
+    REQUIRE(held.size() == comfort.size() + 2);
     for (std::size_t i = 0; i < comfort.size(); ++i) {
         CHECK(std::string(held[i].name) == std::string(comfort[i].name));
         CHECK(std::string(held[i].value) == std::string(comfort[i].value));
@@ -368,6 +369,20 @@ TEST_CASE("VR held cvars: the comfort set and the HUD Scale at Large, which yiel
         }
     }
     CHECK(hud == 1);
+    // GPU triangle culling off for the second eye (T-073), held, not yielding; mono renders one view and
+    // keeps it.
+    int culling = 0;
+    for (const auto& c : held) {
+        if (c.name == "r_skipGPUTriangleCulling") {
+            ++culling;
+            CHECK(std::string(c.value) == "1");
+            CHECK_FALSE(c.yields);
+        }
+    }
+    CHECK(culling == 1);
+    for (const auto& c : evr::stereo_seq::monoVrHeldCvars()) {
+        CHECK(std::string(c.name) != "r_skipGPUTriangleCulling");
+    }
 }
 
 TEST_CASE("comfort cvars: HDR and the camera effects are held off, each name once") {

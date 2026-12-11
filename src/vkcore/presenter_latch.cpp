@@ -1,11 +1,13 @@
 // The render latch and the view each present carries (docs/VR_HEAD_TRACKED.md): which game view the render
-// thread latched, matched by its view axis against the camera hook's history (presenter_head.cpp).
+// thread latched, matched by its view axis against the camera hook's history (presenter_head.cpp), and when;
+// the late latch's turn of the latched view is in presenter_late.cpp.
 
 #include "vkcore/presenter_impl.hpp"
 
 #include "vkcore/view_slots.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -13,19 +15,28 @@
 
 namespace evr::vkcore {
 
-void XrPresenter::Impl::onRenderLatch(const std::byte* renderView, const float* previousProjection) {
+void XrPresenter::Impl::onRenderLatch(std::byte* renderView, const float* previousProjection) {
     const auto* axis = reinterpret_cast<const float*>(renderView + render_view::kViewAxis);
+    const LONGLONG now = qpcNow();
     std::uint64_t seq = 0;
     XrFovf fov{};
     std::uint64_t newest = 0;
+    LONGLONG cameraHook = 0;
+    bool first = false;
     {
         std::lock_guard lock(historyMutex);
         newest = latestSeq;
         for (std::size_t i = 0; i < kHistorySize && i < newest; ++i) {
-            const ViewRecord& record = history[(newest - i) % kHistorySize];
+            ViewRecord& record = history[(newest - i) % kHistorySize];
             if (sameAxisBits(record, axis)) {
                 seq = record.seq;
                 fov = record.fov;
+                first = record.firstLatchQpc == 0;
+                if (first) {
+                    record.firstLatchQpc = now;
+                }
+                record.lastLatchQpc = now;
+                cameraHook = record.cameraHookQpc;
                 break;
             }
         }
@@ -34,7 +45,12 @@ void XrPresenter::Impl::onRenderLatch(const std::byte* renderView, const float* 
         latchUnmatched.fetch_add(1, std::memory_order_relaxed);
         return;
     }
+    if (first) {
+        noteFirstLatch(cameraHook, now);
+    }
+    lateLatchView(renderView, seq, first, previousProjection);
     latchMatched.fetch_add(1, std::memory_order_relaxed);
+    latchBehind[latch_depth::bucket(newest, seq)].fetch_add(1, std::memory_order_relaxed);
     latchedSeq.store(seq, std::memory_order_release);
     if (loggedLatches.fetch_add(1, std::memory_order_relaxed) < 12) {
         EVR_LOG("latch: render view %p latched view %llu (newest %llu)", static_cast<const void*>(renderView),
@@ -55,6 +71,16 @@ void XrPresenter::Impl::onRenderLatch(const std::byte* renderView, const float* 
                 static_cast<unsigned long long>(latchUnmatched.load()), previousProjection[0],
                 previousProjection[5], previousProjection[2], previousProjection[6], previousProjection[8],
                 previousProjection[9], wantX, wantY);
+        // The pipeline between the camera hook and the render latch (engine-facts.md, "Pipeline depth").
+        std::array<std::uint64_t, latch_depth::kBuckets> behind{};
+        for (std::size_t i = 0; i < behind.size(); ++i) {
+            behind[i] = latchBehind[i].exchange(0, std::memory_order_relaxed);
+        }
+        EVR_LOG(
+            "latch: the view each latch took against the newest the camera hook had written, since the last "
+            "line: %s",
+            latch_depth::formatCounts(behind).c_str());
+        logLateLatch();
     }
 }
 

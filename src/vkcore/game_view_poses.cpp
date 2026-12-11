@@ -5,6 +5,7 @@
 #include "vkcore/controllers_impl.hpp"
 
 #include "features/input/controller_tilt.hpp"
+#include "vkcore/arcade_watch.hpp"
 #include "vkcore/controllers.hpp"
 #include "vkcore/demon_view.hpp"
 #include "vkcore/game_motion.hpp"
@@ -99,6 +100,7 @@ std::optional<WeaponAim> beginGameView(
         return std::nullopt;
     }
     updateForcedView(player, cutscene, cameraAnimation, wallClimb);
+    noteArcadeFrame(player);
     noteBhapticsFrame(player);
     watchDeath(player);
     noteGameMotionFrame(player, cutscene, wallClimb);
