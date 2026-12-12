@@ -329,6 +329,12 @@ bool loadDx12FfxLoader(const std::wstring& searchDir, Dx12FfxDllApi& outLoader) 
         if (GetFileAttributesW(lp.c_str()) == INVALID_FILE_ATTRIBUTES) {
             continue;
         }
+        // Preload the layer's upscaler DLL so the FidelityFX loader reuses it (lookup rule #1) instead of
+        // picking an older copy in the game's executable directory.
+        const auto up = dir / kUpscalerDll;
+        if (GetFileAttributesW(up.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            LoadLibraryExW(up.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        }
         if (loadOne(lp, outLoader)) {
             EVR_LOG("%s: loaded FidelityFX DX12 loader from '%ls'", kTag, dir.c_str());
             return true;

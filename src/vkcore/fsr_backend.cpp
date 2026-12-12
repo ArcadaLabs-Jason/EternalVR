@@ -15,6 +15,7 @@ namespace {
 
 constexpr const char* kTag = "fsr";
 constexpr wchar_t kLoaderDll[] = L"amd_fidelityfx_loader_vk.dll";
+constexpr wchar_t kUpscalerDll[] = L"amd_fidelityfx_upscaler_vk.dll";
 
 static_assert(FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE == fsr::kFfxEnableHdr);
 static_assert(FFX_UPSCALE_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS == fsr::kFfxEnableDisplayResMv);
@@ -118,6 +119,12 @@ bool FsrBackend::loadDlls(const std::wstring& searchDir) {
         const auto loaderPath = dir / kLoaderDll;
         if (GetFileAttributesW(loaderPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
             continue;
+        }
+        // Preload the layer's upscaler DLL so the FidelityFX loader reuses it (lookup rule #1) instead of
+        // picking an older copy in the game's executable directory.
+        const auto upscalerPath = dir / kUpscalerDll;
+        if (GetFileAttributesW(upscalerPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            LoadLibraryExW(upscalerPath.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
         }
         if (loadFfxModule(loaderPath, loader_)) {
             EVR_LOG("%s: loaded FidelityFX loader from '%ls'", kTag, dir.c_str());
