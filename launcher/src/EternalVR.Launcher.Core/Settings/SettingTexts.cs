@@ -212,11 +212,13 @@ namespace EternalVR.Launcher.Core.Settings
                 "How edges are smoothed in each eye. TAA (the default) is the game's own: smooth edges, with each eye "
                 + "keeping its own history. DLSS needs an NVIDIA RTX card: it renders a smaller image and scales it up, which "
                 + "helps only when the graphics card is what limits the frame rate; when the processor is, it can be slower "
-                + "than TAA. Its quality, version and preset are in the DLSS group. Off turns anti-aliasing and the game's "
-                + "other temporal effects off: sharp, with some shimmer on edges and shiny surfaces, and a little lighter on "
-                + "the graphics card. The game's own DLSS setting in its video menu is not used in VR with DLSS or Off (it "
-                + "shows what runs, and your flat game keeps its setting); with TAA it is used: if it is on, DLSS runs in VR.",
-                "TAA", "DLSS (RTX cards)", "Off"),
+                + "than TAA. Its quality, version and preset are in the DLSS group. FSR 4 runs natively through AMD "
+                + "FidelityFX SDK 2.4.0 on any Vulkan graphics card without external injectors; its quality, model and "
+                + "sharpening are in the FSR 4 group. Off turns anti-aliasing and the game's other temporal effects off: "
+                + "sharp, with some shimmer on edges and shiny surfaces, and a little lighter on the graphics card. The game's "
+                + "own DLSS setting in its video menu is not used in VR with DLSS, FSR 4 or Off (it shows what runs, and "
+                + "your flat game keeps its setting); with TAA it is used: if it is on, DLSS runs in VR.",
+                "TAA", "DLSS (RTX cards)", "FSR 4 (AMD FidelityFX)", "Off"),
             [Setting.Sharpening] = new Text("Sharpening",
                 "The game's sharpening filter, applied to each eye's finished picture, with any anti-aliasing. The game's "
                 + "setting is the one from its own video menu (Advanced, Sharpening); the others hold it at a fixed strength "
@@ -390,6 +392,21 @@ namespace EternalVR.Launcher.Core.Settings
             [Setting.DlssInHeadset] = new Text("In the headset",
                 "The DLSS that will run in VR with these settings, both eyes the same. The mod's log and Export report "
                 + "name the version and preset the game really used."),
+            [Setting.FsrQuality] = new Text("Quality",
+                "How large the image FSR scales up from: Native AA renders each eye at full size, Quality at 67%, "
+                + "Balanced at 59%, Performance at 50% and Ultra Performance at 33%. On Resolution's Auto, FSR budgets "
+                + "the drawn pixels within the same 4.6 million pixel target and upscales to a larger headset picture.",
+                FsrSettings.QualityNames),
+            [Setting.FsrModel] = new Text("Model",
+                "Which FidelityFX upscaler version runs. Automatic lets the official FidelityFX loader pick the "
+                + "default supported provider for your GPU; FSR 4 or FSR 3.1.6 overrides the version via the official loader API.",
+                FsrSettings.ModelNames),
+            [Setting.FsrSharpness] = new Text("RCAS sharpening",
+                "Optional FidelityFX Robust Contrast-Adaptive Sharpening applied inside the FSR pass itself.",
+                FsrSettings.SharpnessNames),
+            [Setting.FsrInHeadset] = new Text("In the headset",
+                "The FidelityFX model, quality and sharpening that will run in VR with these settings, loaded directly "
+                + "from the layer folder without modifying the game folder."),
             [Setting.MotionControllers] = new Text("Motion controllers",
                 "Play with your headset's controllers. Off: keyboard, mouse or a gamepad, as in the flat game."),
             [Setting.ShotsFrom] = new Text("Shots come from",

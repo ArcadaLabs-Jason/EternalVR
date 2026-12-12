@@ -1,5 +1,6 @@
 #include "vkcore/device_augment.hpp"
 
+#include "vkcore/fsr_ngx.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/status_file.hpp"
 #include "vkcore/vrs_khr.hpp"
@@ -7,6 +8,7 @@
 #include "vkcore/window_cap.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 
@@ -27,6 +29,203 @@ void logDriver(InstanceData& inst, VkPhysicalDevice physicalDevice, bool driverP
     EVR_LOG("  GPU vendor 0x%04x device 0x%04x, driver version 0x%08x, driver '%s' '%s'",
             props.properties.vendorID, props.properties.deviceID, props.properties.driverVersion,
             driverProperties ? driver.driverName : "?", driverProperties ? driver.driverInfo : "?");
+}
+
+bool hasStructInChain(const void* pNext, VkStructureType sType) {
+    for (auto* node = static_cast<const VkBaseInStructure*>(pNext); node; node = node->pNext) {
+        if (node->sType == sType) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <typename Fn>
+void planFsrDevice(DeviceAugment& plan,
+                   InstanceData& inst,
+                   VkPhysicalDevice physicalDevice,
+                   const void* gamePNext,
+                   Fn&& supported) {
+    auto addExt = [&](const char* name) {
+        if (hasExtension(plan.extensions, name) || !supported(name)) {
+            return false;
+        }
+        plan.extensions.push_back(name);
+        plan.fsrExtensions.push_back(name);
+        plan.fsrAdded = true;
+        EVR_LOG("  adding device extension %s (FSR 4)", name);
+        return true;
+    };
+
+    for (const char* name :
+         {VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME, VK_KHR_SPIRV_1_4_EXTENSION_NAME,
+          VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME, VK_KHR_16BIT_STORAGE_EXTENSION_NAME,
+          VK_KHR_8BIT_STORAGE_EXTENSION_NAME, VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME,
+          VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME, VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
+          VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME, VK_EXT_SHADER_FLOAT8_EXTENSION_NAME,
+          VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME, VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME}) {
+        addExt(name);
+    }
+
+    const bool hasV12 = hasStructInChain(gamePNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES);
+    const bool hasV13 = hasStructInChain(gamePNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES);
+    auto queryFeature = [&](auto& feat) {
+        VkPhysicalDeviceFeatures2 q{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &feat};
+        inst.vk.GetPhysicalDeviceFeatures2(physicalDevice, &q);
+    };
+
+    if (!hasV12 && !hasStructInChain(gamePNext, plan.float16Int8.sType) &&
+        hasExtension(plan.extensions, VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME)) {
+        queryFeature(plan.float16Int8);
+        if (plan.float16Int8.shaderFloat16 || plan.float16Int8.shaderInt8) {
+            plan.hasFloat16Int8 = true;
+            plan.fsrAdded = true;
+        }
+    } else if (hasStructInChain(gamePNext, plan.float16Int8.sType)) {
+        VkPhysicalDeviceShaderFloat16Int8Features sup{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES};
+        queryFeature(sup);
+        if (sup.shaderInt8) {
+            plan.features.mergeBoolFlag(plan.float16Int8.sType,
+                                        offsetof(VkPhysicalDeviceShaderFloat16Int8Features, shaderInt8));
+        }
+        if (sup.shaderFloat16) {
+            plan.features.mergeBoolFlag(plan.float16Int8.sType,
+                                        offsetof(VkPhysicalDeviceShaderFloat16Int8Features, shaderFloat16));
+        }
+    } else if (hasV12) {
+        VkPhysicalDeviceVulkan12Features sup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+        queryFeature(sup);
+        if (sup.shaderInt8) {
+            plan.features.mergeBoolFlag(sup.sType, offsetof(VkPhysicalDeviceVulkan12Features, shaderInt8));
+        }
+        if (sup.shaderFloat16) {
+            plan.features.mergeBoolFlag(sup.sType, offsetof(VkPhysicalDeviceVulkan12Features, shaderFloat16));
+        }
+        if (sup.storageBuffer8BitAccess) {
+            plan.features.mergeBoolFlag(sup.sType,
+                                        offsetof(VkPhysicalDeviceVulkan12Features, storageBuffer8BitAccess));
+        }
+        if (sup.vulkanMemoryModel) {
+            plan.features.mergeBoolFlag(sup.sType,
+                                        offsetof(VkPhysicalDeviceVulkan12Features, vulkanMemoryModel));
+        }
+    }
+    if (!hasV12 && !hasStructInChain(gamePNext, plan.storage16.sType) &&
+        hasExtension(plan.extensions, VK_KHR_16BIT_STORAGE_EXTENSION_NAME)) {
+        queryFeature(plan.storage16);
+        if (plan.storage16.storageBuffer16BitAccess || plan.storage16.uniformAndStorageBuffer16BitAccess) {
+            plan.hasStorage16 = true;
+            plan.fsrAdded = true;
+        }
+    } else if (hasStructInChain(gamePNext, plan.storage16.sType)) {
+        VkPhysicalDevice16BitStorageFeatures sup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_16BIT_STORAGE_FEATURES};
+        queryFeature(sup);
+        if (sup.storageBuffer16BitAccess) {
+            plan.features.mergeBoolFlag(
+                sup.sType, offsetof(VkPhysicalDevice16BitStorageFeatures, storageBuffer16BitAccess));
+        }
+    }
+    if (!hasV12 && !hasStructInChain(gamePNext, plan.storage8.sType) &&
+        hasExtension(plan.extensions, VK_KHR_8BIT_STORAGE_EXTENSION_NAME)) {
+        queryFeature(plan.storage8);
+        if (plan.storage8.storageBuffer8BitAccess || plan.storage8.uniformAndStorageBuffer8BitAccess) {
+            plan.hasStorage8 = true;
+            plan.fsrAdded = true;
+        }
+    } else if (hasStructInChain(gamePNext, plan.storage8.sType)) {
+        VkPhysicalDevice8BitStorageFeatures sup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_8BIT_STORAGE_FEATURES};
+        queryFeature(sup);
+        if (sup.storageBuffer8BitAccess) {
+            plan.features.mergeBoolFlag(
+                sup.sType, offsetof(VkPhysicalDevice8BitStorageFeatures, storageBuffer8BitAccess));
+        }
+        if (sup.uniformAndStorageBuffer8BitAccess) {
+            plan.features.mergeBoolFlag(
+                sup.sType, offsetof(VkPhysicalDevice8BitStorageFeatures, uniformAndStorageBuffer8BitAccess));
+        }
+    }
+
+    if (!hasV13 && !hasStructInChain(gamePNext, plan.dotProduct.sType) &&
+        hasExtension(plan.extensions, VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME)) {
+        queryFeature(plan.dotProduct);
+        if (plan.dotProduct.shaderIntegerDotProduct) {
+            plan.hasDotProduct = true;
+            plan.fsrAdded = true;
+        }
+    }
+    if (!hasV13 && !hasStructInChain(gamePNext, plan.subgroupSize.sType) &&
+        hasExtension(plan.extensions, VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME)) {
+        queryFeature(plan.subgroupSize);
+        if (plan.subgroupSize.subgroupSizeControl) {
+            plan.hasSubgroupSize = true;
+            plan.fsrAdded = true;
+        }
+    } else if (hasStructInChain(gamePNext, plan.subgroupSize.sType)) {
+        VkPhysicalDeviceSubgroupSizeControlFeatures sup{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES};
+        queryFeature(sup);
+        if (sup.computeFullSubgroups) {
+            plan.features.mergeBoolFlag(
+                sup.sType, offsetof(VkPhysicalDeviceSubgroupSizeControlFeatures, computeFullSubgroups));
+        }
+    }
+    if (!hasV13 && !hasStructInChain(gamePNext, plan.sync2.sType) &&
+        hasExtension(plan.extensions, VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME)) {
+        queryFeature(plan.sync2);
+        if (plan.sync2.synchronization2) {
+            plan.hasSync2 = true;
+            plan.fsrAdded = true;
+        }
+    }
+    if (!hasStructInChain(gamePNext, plan.coopMatrix.sType) &&
+        hasExtension(plan.extensions, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME)) {
+        queryFeature(plan.coopMatrix);
+        if (plan.coopMatrix.cooperativeMatrix) {
+            plan.hasCoopMatrix = true;
+            plan.fsrAdded = true;
+        }
+    }
+    if (!hasStructInChain(gamePNext, plan.float8.sType) &&
+        hasExtension(plan.extensions, VK_EXT_SHADER_FLOAT8_EXTENSION_NAME)) {
+        queryFeature(plan.float8);
+        if (plan.float8.shaderFloat8) {
+            plan.hasFloat8 = true;
+            plan.fsrAdded = true;
+        }
+    }
+    // Cauldron2 documents computeDerivativeGroupLinear as required for DXC SM 6.6 quad-op shaders (FSR 4
+    // INT8).
+    if (!hasStructInChain(gamePNext, plan.derivatives.sType) &&
+        hasExtension(plan.extensions, VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME)) {
+        queryFeature(plan.derivatives);
+        if (plan.derivatives.computeDerivativeGroupLinear) {
+            plan.hasDerivatives = true;
+            plan.fsrAdded = true;
+        }
+    }
+    if (!hasV12 && !hasStructInChain(gamePNext, plan.memoryModel.sType) &&
+        hasExtension(plan.extensions, VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME)) {
+        queryFeature(plan.memoryModel);
+        if (plan.memoryModel.vulkanMemoryModel) {
+            plan.hasMemoryModel = true;
+            plan.fsrAdded = true;
+        }
+    }
+    // Note: if the game passed VkPhysicalDeviceFeatures2 in pNext, core features must stay there (VUID).
+    if (!hasStructInChain(gamePNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2)) {
+        VkPhysicalDeviceFeatures2 coreQ{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        inst.vk.GetPhysicalDeviceFeatures2(physicalDevice, &coreQ);
+        if (coreQ.features.shaderInt16 || coreQ.features.shaderStorageImageWriteWithoutFormat) {
+            plan.overrideCoreFeatures = true;
+            if (coreQ.features.shaderInt16) {
+                plan.coreFeatures.shaderInt16 = VK_TRUE;
+            }
+            if (coreQ.features.shaderStorageImageWriteWithoutFormat) {
+                plan.coreFeatures.shaderStorageImageWriteWithoutFormat = VK_TRUE;
+            }
+        }
+    }
 }
 
 } // namespace
@@ -103,6 +302,17 @@ void planDeviceAugment(DeviceAugment& plan,
     if (!plan.shadingRate) {
         plan.shadingRateKhr = vrs_khr::planDevice(inst, physicalDevice, info, plan.extensions);
     }
+    if (fsrRequested()) {
+        planFsrDevice(plan, inst, physicalDevice, info.pNext, supported);
+        if (plan.overrideCoreFeatures && info.pEnabledFeatures) {
+            VkPhysicalDeviceFeatures merged = *info.pEnabledFeatures;
+            merged.shaderInt16 = merged.shaderInt16 || plan.coreFeatures.shaderInt16;
+            merged.shaderStorageImageWriteWithoutFormat =
+                merged.shaderStorageImageWriteWithoutFormat ||
+                plan.coreFeatures.shaderStorageImageWriteWithoutFormat;
+            plan.coreFeatures = merged;
+        }
+    }
     logDriver(inst, physicalDevice, supported(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME));
 
     // Optional: the window's presents (Route S). Leaves the interop plan as it is when unavailable.
@@ -164,6 +374,28 @@ void DeviceAugment::dropRelease() {
     extensions.erase(std::remove_if(extensions.begin(), extensions.end(),
                                     [this](const char* e) { return std::strcmp(e, maintenance1) == 0; }),
                      extensions.end());
+}
+
+void DeviceAugment::dropFsr() {
+    if (!fsrAdded) {
+        return;
+    }
+    fsrAdded = false;
+    overrideCoreFeatures = false;
+    hasDotProduct = false;
+    hasSubgroupSize = false;
+    hasSync2 = false;
+    hasCoopMatrix = false;
+    hasFloat8 = false;
+    hasFloat16Int8 = false;
+    hasStorage16 = false;
+    hasStorage8 = false;
+    hasDerivatives = false;
+    hasMemoryModel = false;
+    extensions.erase(std::remove_if(extensions.begin(), extensions.end(),
+                                    [this](const char* e) { return hasExtension(fsrExtensions, e); }),
+                     extensions.end());
+    fsrExtensions.clear();
 }
 
 } // namespace evr::vkcore

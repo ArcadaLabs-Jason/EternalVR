@@ -515,3 +515,42 @@ The text referred to in the OpenXR loader section above.
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## AMD FidelityFX SDK 2.4.0 (headers compiled into EternalVR.dll)
+
+- Origin: https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK, tag `v2.4.0`, archive
+  `FidelityFX-SDK-2.4.0.tar.gz` (SHA-256 `111f9b19c0c9b8a1f24d2a5104095b8e626f12deb4eca53cd0c29921aa1fd43a`);
+  only the MIT-licensed public headers (`Kits/FidelityFX/api/include/*` and
+  `Kits/FidelityFX/upscalers/include/*`) are extracted at build time by `cmake/EvrFidelityFx.cmake`.
+  No signed AMD binaries are committed or bundled in the repository.
+- Licence: MIT.
+
+```
+The MIT License (MIT)
+
+Copyright (C) 2026 Advanced Micro Devices, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## Research references (no code copied or bundled)
+
+- OptiScaler (https://github.com/optiscaler/OptiScaler, GPLv3): consulted strictly as a research
+  reference for FSR 4 HDR `+Inf`/`NaN` input sanitization behavior and RDNA 2 Vulkan vs. D3D12
+  performance findings. Zero OptiScaler source files, shaders, or binaries were copied into EternalVR.

@@ -115,6 +115,17 @@ add_library(evr_layer SHARED
     eye_capture.cpp
     exposure_hooks.cpp
     frame_pacing.cpp
+    fsr_backend.cpp
+    fsr_cmd_split.cpp
+    fsr_cmd_split_cmds.cpp
+    fsr_dx12_bridge.cpp
+    fsr_dx12_scratch.cpp
+    fsr_dx12_vk_interop.cpp
+    fsr_ngx.cpp
+    fsr_ngx_hooks.cpp
+    fsr_ngx_params.cpp
+    fsr_scratch_pool.cpp
+    fsr_vk_color_clamp.cpp
     held_wait.cpp
     late_wait.cpp
     new_frame_wait.cpp
@@ -406,6 +417,7 @@ target_link_libraries(evr_layer PRIVATE
     evr_device_features
     evr_dlss_dll
     evr_dump_format
+    evr_fsr
     evr_game_settings_line
     evr_game_string
     evr_latch_depth
@@ -423,6 +435,7 @@ target_link_libraries(evr_layer PRIVATE
     evr_ui_layer
     evr_xr_math
     Vulkan::Headers
+    evr_fidelityfx_headers
     evr_openxr_headers
     d3d12
     dxgi
@@ -445,6 +458,7 @@ endif()
 configure_file(version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/eternalvr_version.rc" @ONLY)
 target_sources(evr_layer PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/eternalvr_version.rc")
 set_source_files_properties(status_file.cpp PROPERTIES COMPILE_DEFINITIONS "EVR_LAYER_VERSION=\"${EVR_PRODUCT_VERSION}\"")
+include(EvrFidelityFx)
 add_custom_command(TARGET evr_layer POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${CMAKE_CURRENT_BINARY_DIR}/VK_LAYER_ETERNALVR.json"
