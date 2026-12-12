@@ -200,8 +200,8 @@ namespace EternalVR.Launcher.Core.Headsets
                 double f = FsrSettings.QualityFactors[q];
                 var drawn = new Extent((uint)Math.Round(size.Width * f, MidpointRounding.AwayFromZero), (uint)Math.Round(size.Height * f, MidpointRounding.AwayFromZero));
                 var label = FsrSettings.QualityNames[q].Split('(')[0].Trim();
-                lines.Add(s.FsrQuality == FsrQuality.NativeAa ? "FSR 4 Native AA draws about " + Spaced(drawn)
-                    : "FSR 4 " + label + " draws about " + Spaced(drawn) + ", scaled up to " + Spaced(size));
+                lines.Add(s.FsrQuality == FsrQuality.NativeAa ? "FSR Native AA draws about " + Spaced(drawn)
+                    : "FSR " + label + " draws about " + Spaced(drawn) + ", scaled up to " + Spaced(size));
                 var larger = choice.DlssInput < 1.0 ? DlssAutoLine(s, setting, probe, size) : null;
                 if (larger != null) lines.Add(larger);
             }

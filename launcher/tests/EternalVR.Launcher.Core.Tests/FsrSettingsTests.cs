@@ -106,7 +106,7 @@ namespace EternalVR.Launcher.Core.Tests
             Assert.Equal(2.0 / 3.0, RenderSizeChoice.DlssInputFor(s, rtxCard: false), 6);
 
             var eachEye = HeadsetView.EachEye(s, Quest3Facts(), null, null, nvidiaRtx: false);
-            Assert.Contains("FSR 4 Quality draws about 1664 x 1792, scaled up to 2496 x 2688", eachEye);
+            Assert.Contains("FSR Quality draws about 1664 x 1792, scaled up to 2496 x 2688", eachEye);
         }
 
         [Fact]

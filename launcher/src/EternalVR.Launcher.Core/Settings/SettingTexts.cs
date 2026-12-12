@@ -212,13 +212,15 @@ namespace EternalVR.Launcher.Core.Settings
                 "How edges are smoothed in each eye. TAA (the default) is the game's own: smooth edges, with each eye "
                 + "keeping its own history. DLSS needs an NVIDIA RTX card: it renders a smaller image and scales it up, which "
                 + "helps only when the graphics card is what limits the frame rate; when the processor is, it can be slower "
-                + "than TAA. Its quality, version and preset are in the DLSS group. FSR 4 runs natively through AMD "
-                + "FidelityFX SDK 2.4.0 on any Vulkan graphics card without external injectors; its quality, model and "
-                + "sharpening are in the FSR 4 group. Off turns anti-aliasing and the game's other temporal effects off: "
-                + "sharp, with some shimmer on edges and shiny surfaces, and a little lighter on the graphics card. The game's "
-                + "own DLSS setting in its video menu is not used in VR with DLSS, FSR 4 or Off (it shows what runs, and "
-                + "your flat game keeps its setting); with TAA it is used: if it is on, DLSS runs in VR.",
-                "TAA", "DLSS (RTX cards)", "FSR 4 (AMD FidelityFX)", "Off"),
+                + "than TAA. Its quality, version and preset are in the DLSS group. FSR runs natively through AMD "
+                + "FidelityFX SDK 2.4.0 on any Vulkan graphics card without external injectors; its quality, model (FSR 4 "
+                + "or FSR 3.1.6) and sharpening are in the FSR group. Experimental in VR: visual artifacts (such as "
+                + "shimmer, ghosting, or stereo discrepancies) may occur and are not guaranteed absent. Off turns "
+                + "anti-aliasing and the game's other temporal effects off: sharp, with some shimmer on edges and shiny "
+                + "surfaces, and a little lighter on the graphics card. The game's own DLSS setting in its video menu "
+                + "is not used in VR with DLSS, FSR or Off (it shows what runs, and your flat game keeps its setting); "
+                + "with TAA it is used: if it is on, DLSS runs in VR.",
+                "TAA", "DLSS (RTX cards)", "FSR (AMD FidelityFX)", "Off"),
             [Setting.Sharpening] = new Text("Sharpening",
                 "The game's sharpening filter, applied to each eye's finished picture, with any anti-aliasing. The game's "
                 + "setting is the one from its own video menu (Advanced, Sharpening); the others hold it at a fixed strength "
@@ -406,7 +408,8 @@ namespace EternalVR.Launcher.Core.Settings
                 FsrSettings.SharpnessNames),
             [Setting.FsrInHeadset] = new Text("In the headset",
                 "The FidelityFX model, quality and sharpening that will run in VR with these settings, loaded directly "
-                + "from the layer folder without modifying the game folder."),
+                + "from the layer folder without modifying the game folder. Experimental in VR: visual artifacts may "
+                + "occur and are not guaranteed absent."),
             [Setting.MotionControllers] = new Text("Motion controllers",
                 "Play with your headset's controllers. Off: keyboard, mouse or a gamepad, as in the flat game."),
             [Setting.ShotsFrom] = new Text("Shots come from",

@@ -6,7 +6,7 @@ using EternalVR.Launcher.Core.Settings;
 namespace EternalVR.Launcher
 {
     /// <summary>
-    /// The Play tab's native AMD FSR 4 group: quality, upscaler version (Auto, FSR 4, FSR 3.1.6),
+    /// The Play tab's native AMD FSR group: quality, upscaler version (Auto, FSR 4, FSR 3.1.6),
     /// optional RCAS sharpening, and what will run in the headset.
     /// </summary>
     public sealed partial class MainForm
@@ -17,7 +17,7 @@ namespace EternalVR.Launcher
         private readonly Label fsrRuns = new Label { AutoSize = true, MaximumSize = new Size(220, 0), Margin = new Padding(3, 4, 3, 4) };
 
         private GroupBox FsrGroup() =>
-            Group("FSR 4",
+            Group("FSR",
                 Row(Setting.FsrQuality, fsrQuality,
                     s => fsrQuality.SelectedIndex = Math.Max(0, (int)s.FsrQuality),
                     s => s.FsrQuality = (FsrQuality)Math.Max(0, fsrQuality.SelectedIndex)),
@@ -29,7 +29,7 @@ namespace EternalVR.Launcher
                     s => s.FsrSharpness = (FsrSharpness)Math.Max(0, fsrSharpness.SelectedIndex)),
                 Row(Setting.FsrInHeadset, fsrRuns, s => { }, s => { }, fit: w => WrapIn(fsrRuns, w)));
 
-        /// <summary>Updates the "In the headset" status line and color for native FSR 4.</summary>
+        /// <summary>Updates the "In the headset" status line and color for native FSR.</summary>
         private void ShowFsr()
         {
             var layerDir = ctx.LayerDir;
