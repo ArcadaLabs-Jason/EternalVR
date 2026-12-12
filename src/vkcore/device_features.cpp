@@ -29,6 +29,15 @@ namespace {
       VkPhysicalDeviceScalarBlockLayoutFeatures)                                                             \
     X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGELESS_FRAMEBUFFER_FEATURES,                                      \
       VkPhysicalDeviceImagelessFramebufferFeatures)                                                          \
+    X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES,                                      \
+      VkPhysicalDeviceSubgroupSizeControlFeatures)                                                           \
+    X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_FEATURES,                                 \
+      VkPhysicalDeviceShaderIntegerDotProductFeatures)                                                       \
+    X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR,                             \
+      VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR)                                                   \
+    X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR,                                     \
+      VkPhysicalDeviceCooperativeMatrixFeaturesKHR)                                                          \
+    X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT, VkPhysicalDeviceShaderFloat8FeaturesEXT) \
     X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES,                             \
       VkPhysicalDeviceUniformBufferStandardLayoutFeatures)                                                   \
     X(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_SUBGROUP_EXTENDED_TYPES_FEATURES,                             \
@@ -151,6 +160,74 @@ TimelineFeatureChain::Result TimelineFeatureChain::enable(const void* pNext) {
         }
     }
     return Result::Unsupported; // not reached: the target is in the chain
+}
+
+bool TimelineFeatureChain::mergeBoolFlag(VkStructureType sType, std::size_t memberOffset) {
+    const auto isOwned = [this](const void* ptr) {
+        for (const auto& c : copies_) {
+            if (c.get() == ptr) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const VkBaseInStructure* target = nullptr;
+    for (auto* n = static_cast<const VkBaseInStructure*>(head_); n; n = n->pNext) {
+        if (n->sType == sType) {
+            target = n;
+            break;
+        }
+    }
+    if (!target) {
+        return false;
+    }
+    const std::size_t targetSize = deviceCreateStructSize(sType);
+    if (targetSize == 0 || memberOffset + sizeof(VkBool32) > targetSize) {
+        return false;
+    }
+    VkBool32 cur = VK_FALSE;
+    std::memcpy(&cur, reinterpret_cast<const std::byte*>(target) + memberOffset, sizeof(VkBool32));
+    if (cur == VK_TRUE) {
+        return true;
+    }
+    // Check that every unowned node up to `target` has known size before modifying anything.
+    for (auto* n = static_cast<const VkBaseInStructure*>(head_); n; n = n->pNext) {
+        if (!isOwned(n) && n != reinterpret_cast<const void*>(&added_) &&
+            deviceCreateStructSize(n->sType) == 0) {
+            return false;
+        }
+        if (n == target) {
+            break;
+        }
+    }
+    VkBaseOutStructure* prev = nullptr;
+    const VkBaseInStructure* node = static_cast<const VkBaseInStructure*>(head_);
+    while (node) {
+        VkBaseOutStructure* mutableNode = nullptr;
+        if (isOwned(node) || node == reinterpret_cast<const void*>(&added_)) {
+            mutableNode = const_cast<VkBaseOutStructure*>(reinterpret_cast<const VkBaseOutStructure*>(node));
+        } else {
+            const std::size_t sz = deviceCreateStructSize(node->sType);
+            auto bytes = std::make_unique<std::byte[]>(sz);
+            std::memcpy(bytes.get(), node, sz);
+            mutableNode = reinterpret_cast<VkBaseOutStructure*>(bytes.get());
+            copies_.push_back(std::move(bytes));
+        }
+        if (prev) {
+            prev->pNext = mutableNode;
+        } else {
+            head_ = mutableNode;
+        }
+        const VkBaseInStructure* nextNode = node->pNext;
+        if (node == target) {
+            const VkBool32 on = VK_TRUE;
+            std::memcpy(reinterpret_cast<std::byte*>(mutableNode) + memberOffset, &on, sizeof(VkBool32));
+            return true;
+        }
+        prev = mutableNode;
+        node = nextNode;
+    }
+    return false;
 }
 
 } // namespace evr::vkcore

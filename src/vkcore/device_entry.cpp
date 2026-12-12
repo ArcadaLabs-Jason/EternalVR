@@ -10,6 +10,8 @@
 #include "vkcore/device_augment.hpp"
 #include "vkcore/dispatch.hpp"
 #include "vkcore/dlss_dll.hpp"
+#include "vkcore/fsr_cmd_split.hpp"
+#include "vkcore/fsr_ngx.hpp"
 #include "vkcore/gpu_timing.hpp"
 #include "vkcore/hook_guard.hpp"
 #include "vkcore/log.hpp"
@@ -43,7 +45,9 @@ namespace {
 // ---------------------------------------------------------------------------------------------------
 // Device
 
+PFN_vkVoidFunction findDeviceHookAfterSplit(const char* name);
 PFN_vkVoidFunction findDeviceHookAfterCheck(const char* name);
+VkDevice g_lastGameDevice = VK_NULL_HANDLE;
 
 // vkCreateDevice catches what the layer's own work throws (hook_guard.hpp).
 HookGuard g_createDeviceGuard("vkCreateDevice");
@@ -64,6 +68,7 @@ void forgetDevice(VkDevice device) {
     ssr_fade::onDeviceDestroyed(device);
     ui_vulkan::onDeviceDestroyed(device);
     gpu_timing::onDeviceDestroyed(device);
+    fsr_cmd_split::onDeviceDestroyed(device);
     cpu_timing::onDeviceDestroyed(device);
     stall_watch::onDeviceDestroyed(device);
     cb_check::onDeviceDestroyed(device);
@@ -114,10 +119,23 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         modified.enabledExtensionCount = static_cast<std::uint32_t>(plan.extensions.size());
         modified.ppEnabledExtensionNames = plan.extensions.data();
         modified.pNext = plan.head();
+        if (plan.overrideCoreFeatures) {
+            modified.pEnabledFeatures = &plan.coreFeatures;
+        }
     }
 
     progress.nextGdpa = nextGdpa;
     VkResult result = nextCreate(physicalDevice, plan.ok ? &modified : pCreateInfo, pAllocator, pDevice);
+    if (result != VK_SUCCESS && plan.fsrAdded) {
+        EVR_LOG("vkCreateDevice with FSR extensions failed (%d); retrying without them", result);
+        link->u.pLayerInfo = savedLink;
+        plan.dropFsr();
+        modified.enabledExtensionCount = static_cast<std::uint32_t>(plan.extensions.size());
+        modified.ppEnabledExtensionNames = plan.extensions.data();
+        modified.pNext = plan.head();
+        modified.pEnabledFeatures = pCreateInfo->pEnabledFeatures;
+        result = nextCreate(physicalDevice, &modified, pAllocator, pDevice);
+    }
     if (result != VK_SUCCESS && plan.releaseImages) {
         EVR_LOG("vkCreateDevice with %s failed (%d); retrying without it", plan.maintenance1, result);
         link->u.pLayerInfo = savedLink;
@@ -191,7 +209,11 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         // Each on its own: one that throws stays off, the device and the others go on.
         g_stereoStart.run([] { startStereoHooksEarly(); }); // stereo mode only; before the first map loads
         // ETERNALVR_DLSS_DLL; the game initialises NGX right after this returns.
-        g_dlssStart.run([] { installDlssDll(); });
+        if (fsrRequested()) {
+            g_dlssStart.run([&] { installFsrNgx(*data); });
+        } else {
+            g_dlssStart.run([] { installDlssDll(); });
+        }
         g_renderSizeStart.run(
             [&] { virtual_client::onGameDevice(*inst, physicalDevice, interop && plan.releaseImages); });
     }
@@ -207,6 +229,10 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
     // ETERNALVR_VRS_TEST, innermost of the chain; vrs_khr's path where planned (VK_KHR_fragment_shading_rate)
     vrs_nv::onDeviceCreated(*data, interop && plan.shadingRate, interop && plan.shadingRateKhr);
     // ETERNALVR_TEST_CB_CHECK, a Parallel Eye Rendering rig tool: last, it chains to every hook above.
+    if (inst->isGame && !t_passThrough) {
+        g_lastGameDevice = *pDevice;
+    }
+    fsr_cmd_split::onDeviceCreated(*data, inst->isGame && !t_passThrough, &findDeviceHookAfterSplit);
     cb_check::onDeviceCreated(*data, inst->isGame && !t_passThrough, &findDeviceHookAfterCheck);
 
     std::unique_lock lock(g_mapMutex);
@@ -260,14 +286,16 @@ VKAPI_ATTR void VKAPI_CALL DestroyDevice(VkDevice device, const VkAllocationCall
         data->presenter.reset();
     }
     view_snapshot::onDeviceDestroyed(*data);
+    fsr_cmd_split::onDeviceDestroyed(device);
     forgetDevice(device);
+    shutdownFsrNgx(device);
     const PFN_vkDestroyDevice destroy = data->vk.DestroyDevice;
     destroy(device, pAllocator);
     std::unique_lock lock(g_mapMutex);
     g_devices.erase(keyOf(device));
 }
 
-PFN_vkVoidFunction findDeviceHookAfterCheck(const char* name) {
+PFN_vkVoidFunction findDeviceHookAfterSplit(const char* name) {
     if (const PFN_vkVoidFunction lifecycle = findLifecycleHook(name)) {
         return lifecycle;
     }
@@ -280,6 +308,13 @@ PFN_vkVoidFunction findDeviceHookAfterCheck(const char* name) {
     const PFN_vkVoidFunction dump = shader_dump::findHook(name); // chains to the VRS experiment's
     const PFN_vkVoidFunction fade = ssr_fade::findHook(name); // before the dump's: a dump records the patch
     return fade ? fade : cpu ? cpu : timing ? timing : ui ? ui : dump ? dump : vrs_nv::findHook(name);
+}
+
+PFN_vkVoidFunction findDeviceHookAfterCheck(const char* name) {
+    if (const PFN_vkVoidFunction split = fsr_cmd_split::findHook(g_lastGameDevice, name)) {
+        return split;
+    }
+    return findDeviceHookAfterSplit(name);
 }
 
 } // namespace
@@ -304,7 +339,13 @@ PFN_vkVoidFunction findDeviceHook(VkDevice device, const char* name) {
         return lifecycle;
     }
     const PFN_vkVoidFunction check = cb_check::findHook(device, name); // chains to findDeviceHookAfterCheck's
-    return check ? check : findDeviceHookAfterCheck(name);
+    if (check) {
+        return check;
+    }
+    if (const PFN_vkVoidFunction split = fsr_cmd_split::findHook(device, name)) {
+        return split;
+    }
+    return findDeviceHookAfterSplit(name);
 }
 
 } // namespace layer_entry_detail

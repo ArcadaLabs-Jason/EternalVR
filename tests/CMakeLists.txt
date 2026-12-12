@@ -483,6 +483,11 @@ evr_add_test(evr_dlss_dll_tests
         features/dlss_dll/dlss_dll_tests.cpp
     DEPENDS evr_dlss_dll)
 
+evr_add_test(evr_fsr_tests
+    SOURCES
+        features/fsr/fsr_config_tests.cpp
+    DEPENDS evr_fsr)
+
 evr_add_test(evr_ui_layer_tests
     SOURCES
         ui_layer/additive_wash_tests.cpp

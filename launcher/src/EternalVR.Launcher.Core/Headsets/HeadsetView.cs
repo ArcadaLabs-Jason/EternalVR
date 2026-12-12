@@ -194,6 +194,17 @@ namespace EternalVR.Launcher.Core.Headsets
                 var larger = choice.DlssInput < 1.0 ? DlssAutoLine(s, setting, probe, size) : null;
                 if (larger != null) lines.Add(larger);
             }
+            else if (stereo && s.AntiAliasing == AntiAliasingMode.Fsr)
+            {
+                int q = Math.Max(0, Math.Min(FsrSettings.QualityFactors.Length - 1, (int)s.FsrQuality));
+                double f = FsrSettings.QualityFactors[q];
+                var drawn = new Extent((uint)Math.Round(size.Width * f, MidpointRounding.AwayFromZero), (uint)Math.Round(size.Height * f, MidpointRounding.AwayFromZero));
+                var label = FsrSettings.QualityNames[q].Split('(')[0].Trim();
+                lines.Add(s.FsrQuality == FsrQuality.NativeAa ? "FSR Native AA draws about " + Spaced(drawn)
+                    : "FSR " + label + " draws about " + Spaced(drawn) + ", scaled up to " + Spaced(size));
+                var larger = choice.DlssInput < 1.0 ? DlssAutoLine(s, setting, probe, size) : null;
+                if (larger != null) lines.Add(larger);
+            }
             // Against Auto at 1.00 with the same anti-aliasing.
             var auto = RenderSizeChoice.Decide(setting, 1.0, probe, ResolutionBase.Auto, null, 1.0, dlssInput, eyes).Size;
             if (auto != null && !auto.Value.IsEmpty)
