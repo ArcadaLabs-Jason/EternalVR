@@ -1,6 +1,7 @@
 #include "vkcore/fsr_ngx_params.hpp"
 
 #include "features/dlss_dll/dlss_dll.hpp"
+#include "vkcore/dispatch.hpp"
 #include "vkcore/game_code.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
@@ -14,6 +15,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace evr::vkcore {
 
@@ -425,6 +427,42 @@ fsr::FsrOptions readFsrEnvOptions(std::wstring& searchDirOut) {
     }
     readEnv(L"ETERNALVR_FSR_DIR", searchDirOut);
     return opt;
+}
+
+bool queryVkShaderFloat8(const DeviceData& dev) {
+    if (!dev.physicalDevice || !dev.instance) {
+        return false;
+    }
+    const auto& ivk = dev.instance->vk;
+    if (!ivk.EnumerateDeviceExtensionProperties || !ivk.GetPhysicalDeviceFeatures2) {
+        return false;
+    }
+    std::uint32_t extCount = 0;
+    if (ivk.EnumerateDeviceExtensionProperties(dev.physicalDevice, nullptr, &extCount, nullptr) !=
+            VK_SUCCESS ||
+        extCount == 0) {
+        return false;
+    }
+    std::vector<VkExtensionProperties> exts(extCount);
+    if (ivk.EnumerateDeviceExtensionProperties(dev.physicalDevice, nullptr, &extCount, exts.data()) !=
+        VK_SUCCESS) {
+        return false;
+    }
+    bool hasExt = false;
+    for (std::uint32_t i = 0; i < extCount; ++i) {
+        if (std::strcmp(exts[i].extensionName, VK_EXT_SHADER_FLOAT8_EXTENSION_NAME) == 0) {
+            hasExt = true;
+            break;
+        }
+    }
+    if (!hasExt) {
+        return false;
+    }
+    VkPhysicalDeviceShaderFloat8FeaturesEXT float8{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT};
+    VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &float8};
+    ivk.GetPhysicalDeviceFeatures2(dev.physicalDevice, &f2);
+    return float8.shaderFloat8 != VK_FALSE;
 }
 
 bool installNgxParameterHooks(const GameImage& image, std::unordered_set<void*>& hooked) {

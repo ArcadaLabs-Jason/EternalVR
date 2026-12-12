@@ -117,14 +117,7 @@ int initHook(unsigned long long,
     if (!dev || !pd || !gdpa)
         return kNgxFail;
 
-    bool vkFp8 = false;
-    if (g_deviceData && g_deviceData->instance && g_deviceData->instance->vk.GetPhysicalDeviceFeatures2) {
-        VkPhysicalDeviceShaderFloat8FeaturesEXT float8{
-            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT};
-        VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &float8};
-        g_deviceData->instance->vk.GetPhysicalDeviceFeatures2(pd, &f2);
-        vkFp8 = (float8.shaderFloat8 != VK_FALSE);
-    }
+    const bool vkFp8 = g_deviceData ? queryVkShaderFloat8(*g_deviceData) : false;
 
     const bool vkOk = g_backend.init(dev, pd, gdpa, vkFp8, g_options, g_searchDir);
     bool dx12Ok = false;

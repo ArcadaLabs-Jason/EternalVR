@@ -15,6 +15,7 @@
 
 namespace evr::vkcore {
 
+struct DeviceData;
 struct GameImage;
 
 // Matches NVSDK_NGX_Parameter's MSVC x64 vtable layout (+0x00..+0x80) verified in DOOMEternalx64vk.exe.
@@ -108,6 +109,8 @@ struct NgxResourceVk {
 
 bool readNgxResource(const void* ptr, NgxResourceVk& out);
 fsr::FsrOptions readFsrEnvOptions(std::wstring& searchDirOut);
+// Queries VK_EXT_shader_float8 support using the layer's unwrapped physical device handle.
+bool queryVkShaderFloat8(const DeviceData& dev);
 
 // Hooks all NVSDK_NGX_Parameter_* exports in the game executable.
 bool installNgxParameterHooks(const GameImage& image, std::unordered_set<void*>& hooked);
