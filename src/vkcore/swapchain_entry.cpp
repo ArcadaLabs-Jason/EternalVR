@@ -16,6 +16,7 @@
 #include "vkcore/stereo_present.hpp"
 #include "vkcore/view_snapshot.hpp"
 #include "vkcore/virtual_client.hpp"
+#include "vkcore/virtual_swapchain.hpp"
 #include "vkcore/vrs_nv.hpp"
 #include "vkcore/window_timing.hpp"
 #include "vkcore/xr_presenter.hpp"
@@ -66,6 +67,8 @@ VKAPI_ATTR VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice device,
     VkSwapchainCreateInfoKHR info = *pCreateInfo;
     VkSwapchainPresentScalingCreateInfoKHR scaling{};
     bool scaled = false;
+    bool virtualSc = false;
+    bool stretchMirror = false;
     if (!g_createGuard.run([&] {
             info.presentMode = stereoPresentMode(*data, *pCreateInfo);
             if (info.presentMode != pCreateInfo->presentMode) {
@@ -78,13 +81,34 @@ VKAPI_ATTR VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice device,
                         "display)",
                         info.minImageCount, pCreateInfo->minImageCount);
             }
-            scaled = virtual_client::addPresentScaling(info, scaling);
+            virtualSc = data->interopEnabled && virtual_client::wantsVirtualSwapchain(info, stretchMirror);
+            if (virtualSc) {
+                scaled = true;
+            } else {
+                scaled = virtual_client::addPresentScaling(info, scaling);
+            }
         })) {
         info = *pCreateInfo; // the game's own create info
         scaled = false;
+        virtualSc = false;
     }
     pCreateInfo = &info;
-    const VkResult result = data->vk.CreateSwapchainKHR(device, pCreateInfo, pAllocator, pSwapchain);
+    VkResult result = VK_ERROR_INITIALIZATION_FAILED;
+    if (virtualSc) {
+        if (virtual_swapchain::isVirtual(info.oldSwapchain)) {
+            virtual_swapchain::releaseMirrorForSurface(*data, info.surface);
+        }
+        result = virtual_swapchain::create(*data, info, stretchMirror, pSwapchain);
+    } else {
+        if (virtual_swapchain::isVirtual(info.oldSwapchain)) {
+            virtual_swapchain::releaseMirrorForSurface(*data, info.surface);
+            info.oldSwapchain = VK_NULL_HANDLE;
+        }
+        result = data->vk.CreateSwapchainKHR(device, pCreateInfo, pAllocator, pSwapchain);
+        if (result == VK_SUCCESS) {
+            virtual_swapchain::noteRealSwapchainCreated(*pSwapchain, info.surface);
+        }
+    }
     // The game keeps the swapchain it got when a note or the presenter's part throws: without the presenter's
     // record its presents go to the window, not to the headset.
     g_clientNote.run([&] {
@@ -109,9 +133,9 @@ VKAPI_ATTR VkResult VKAPI_CALL CreateSwapchainKHR(VkDevice device,
     if (result == VK_SUCCESS && view_snapshot::enabled()) {
         g_snapshotNote.run([&] {
             std::uint32_t count = 0;
-            data->vk.GetSwapchainImagesKHR(device, *pSwapchain, &count, nullptr);
+            virtual_swapchain::getImages(*data, *pSwapchain, &count, nullptr);
             std::vector<VkImage> images(count);
-            data->vk.GetSwapchainImagesKHR(device, *pSwapchain, &count, images.data());
+            virtual_swapchain::getImages(*data, *pSwapchain, &count, images.data());
             // Parallel Eye Rendering's eye snapshots: view 0's copies are of these images.
             view_snapshot::noteSwapchain(images.data(), count, pCreateInfo->imageFormat,
                                          pCreateInfo->imageExtent);
@@ -139,7 +163,18 @@ VKAPI_ATTR void VKAPI_CALL DestroySwapchainKHR(VkDevice device,
         }
         virtual_client::onSwapchainDestroyed(swapchain);
     });
-    data->vk.DestroySwapchainKHR(device, swapchain, pAllocator);
+    if (!virtual_swapchain::destroy(*data, swapchain)) {
+        data->vk.DestroySwapchainKHR(device, swapchain, pAllocator);
+        virtual_swapchain::noteRealSwapchainDestroyed(swapchain);
+    }
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL GetSwapchainImagesKHR(VkDevice device,
+                                                     VkSwapchainKHR swapchain,
+                                                     std::uint32_t* pSwapchainImageCount,
+                                                     VkImage* pSwapchainImages) {
+    DeviceData* data = findDeviceData(device);
+    return virtual_swapchain::getImages(*data, swapchain, pSwapchainImageCount, pSwapchainImages);
 }
 
 // Timed only: an acquire that waits for the desktop display shows in the window line (window_timing.hpp).
@@ -151,7 +186,10 @@ VKAPI_ATTR VkResult VKAPI_CALL AcquireNextImageKHR(VkDevice device,
                                                    std::uint32_t* pImageIndex) {
     DeviceData* data = findDeviceData(device);
     const std::uint64_t start = window_timing::nowMicros();
-    VkResult result = data->vk.AcquireNextImageKHR(device, swapchain, timeout, semaphore, fence, pImageIndex);
+    VkResult result =
+        virtual_swapchain::isVirtual(swapchain)
+            ? virtual_swapchain::acquireNextImage(*data, swapchain, timeout, semaphore, fence, pImageIndex)
+            : data->vk.AcquireNextImageKHR(device, swapchain, timeout, semaphore, fence, pImageIndex);
     if (data->presenter) {
         window_timing::addAcquire(window_timing::nowMicros() - start);
     }
@@ -161,10 +199,31 @@ VKAPI_ATTR VkResult VKAPI_CALL AcquireNextImageKHR(VkDevice device,
     return result;
 }
 
+VKAPI_ATTR VkResult VKAPI_CALL AcquireNextImage2KHR(VkDevice device,
+                                                    const VkAcquireNextImageInfoKHR* pAcquireInfo,
+                                                    std::uint32_t* pImageIndex) {
+    DeviceData* data = findDeviceData(device);
+    if (!pAcquireInfo) {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+    const std::uint64_t start = window_timing::nowMicros();
+    VkResult result =
+        virtual_swapchain::isVirtual(pAcquireInfo->swapchain)
+            ? virtual_swapchain::acquireNextImage(*data, pAcquireInfo->swapchain, pAcquireInfo->timeout,
+                                                  pAcquireInfo->semaphore, pAcquireInfo->fence, pImageIndex)
+            : data->vk.AcquireNextImage2KHR(device, pAcquireInfo, pImageIndex);
+    if (data->presenter) {
+        window_timing::addAcquire(window_timing::nowMicros() - start);
+    }
+    logResult("vkAcquireNextImage2KHR", result);
+    g_acquireGuard.run([&] { result = virtual_client::scaledResult(pAcquireInfo->swapchain, result); });
+    return result;
+}
+
 // The present through the XR presenter when there is one.
 VkResult presentOnce(DeviceData& data, VkQueue queue, const VkPresentInfoKHR* pPresentInfo) {
     if (!data.presenter) {
-        return data.vk.QueuePresentKHR(queue, pPresentInfo);
+        return virtual_swapchain::presentOrPassThrough(data, queue, UINT32_MAX, pPresentInfo);
     }
     std::uint32_t family = 0;
     bool known = false;
@@ -177,7 +236,7 @@ VkResult presentOnce(DeviceData& data, VkQueue queue, const VkPresentInfoKHR* pP
         }
     }
     if (!known) {
-        return data.vk.QueuePresentKHR(queue, pPresentInfo);
+        return virtual_swapchain::presentOrPassThrough(data, queue, UINT32_MAX, pPresentInfo);
     }
     return data.presenter->present(queue, family, pPresentInfo);
 }
@@ -230,8 +289,10 @@ PFN_vkVoidFunction findSwapchainHook(const char* name) {
     }
     EVR_HOOK(CreateSwapchainKHR)
     EVR_HOOK(DestroySwapchainKHR)
+    EVR_HOOK(GetSwapchainImagesKHR)
     EVR_HOOK(QueuePresentKHR)
     EVR_HOOK(AcquireNextImageKHR)
+    EVR_HOOK(AcquireNextImage2KHR)
 #undef EVR_HOOK
     return nullptr;
 }

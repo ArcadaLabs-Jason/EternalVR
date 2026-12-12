@@ -24,6 +24,7 @@
 #include "vkcore/view_async.hpp"
 #include "vkcore/view_snapshot.hpp"
 #include "vkcore/virtual_client.hpp"
+#include "vkcore/virtual_swapchain.hpp"
 #include "vkcore/vrs_nv.hpp"
 #include "vkcore/xr_presenter.hpp"
 
@@ -114,6 +115,10 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         modified.enabledExtensionCount = static_cast<std::uint32_t>(plan.extensions.size());
         modified.ppEnabledExtensionNames = plan.extensions.data();
         modified.pNext = plan.head();
+        if (plan.auxQueueAdded) {
+            modified.queueCreateInfoCount = static_cast<std::uint32_t>(plan.queueInfos.size());
+            modified.pQueueCreateInfos = plan.queueInfos.data();
+        }
     }
 
     progress.nextGdpa = nextGdpa;
@@ -125,6 +130,14 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         modified.enabledExtensionCount = static_cast<std::uint32_t>(plan.extensions.size());
         modified.ppEnabledExtensionNames = plan.extensions.data();
         modified.pNext = plan.head();
+        result = nextCreate(physicalDevice, &modified, pAllocator, pDevice);
+    }
+    if (result != VK_SUCCESS && plan.auxQueueAdded) {
+        EVR_LOG("vkCreateDevice with auxiliary queue failed (%d); retrying without it", result);
+        link->u.pLayerInfo = savedLink;
+        plan.dropAuxQueue();
+        modified.queueCreateInfoCount = pCreateInfo->queueCreateInfoCount;
+        modified.pQueueCreateInfos = pCreateInfo->pQueueCreateInfos;
         result = nextCreate(physicalDevice, &modified, pAllocator, pDevice);
     }
     bool interop = plan.ok;
@@ -162,6 +175,16 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
             *pDevice, std::strcmp(plan.maintenance1, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME) == 0
                           ? "vkReleaseSwapchainImagesEXT"
                           : "vkReleaseSwapchainImagesKHR"));
+    }
+
+    if (interop && plan.auxQueueAdded && data->vk.GetDeviceQueue) {
+        data->vk.GetDeviceQueue(*pDevice, plan.auxQueueFamily, plan.auxQueueIndex, &data->auxQueue);
+        if (data->auxQueue) {
+            data->auxQueueFamily = plan.auxQueueFamily;
+            if (data->setDeviceLoaderData) {
+                data->setDeviceLoaderData(*pDevice, data->auxQueue);
+            }
+        }
     }
 
     std::uint32_t familyCount = 0;
@@ -259,6 +282,7 @@ VKAPI_ATTR void VKAPI_CALL DestroyDevice(VkDevice device, const VkAllocationCall
         data->presenter->shutdown();
         data->presenter.reset();
     }
+    virtual_swapchain::onDeviceDestroyed(*data);
     view_snapshot::onDeviceDestroyed(*data);
     forgetDevice(device);
     const PFN_vkDestroyDevice destroy = data->vk.DestroyDevice;

@@ -44,6 +44,14 @@ struct DeviceAugment {
     }
     // Takes the swapchain maintenance additions out again (a create that failed with them).
     void dropRelease();
+
+    // Private auxiliary queue reserved for virtual swapchain acquire signaling.
+    bool auxQueueAdded = false;
+    std::uint32_t auxQueueFamily = UINT32_MAX;
+    std::uint32_t auxQueueIndex = 0;
+    std::vector<VkDeviceQueueCreateInfo> queueInfos;
+    std::vector<std::vector<float>> queuePriorities;
+    void dropAuxQueue();
 };
 
 // Fills `plan` for the game's device; plan.ok stays false (logged) when something is unsupported.

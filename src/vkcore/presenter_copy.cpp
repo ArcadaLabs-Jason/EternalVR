@@ -16,6 +16,7 @@
 #include "vkcore/view_slots.hpp"
 #include "vkcore/view_snapshot.hpp"
 #include "vkcore/virtual_client.hpp"
+#include "vkcore/virtual_swapchain.hpp"
 #include "vkcore/window_timing.hpp"
 
 #include <algorithm>
@@ -41,7 +42,7 @@ void XrPresenter::Impl::onSwapchainCreated(VkSwapchainKHR swapchain, const VkSwa
     state.format = info.imageFormat;
     state.extent = info.imageExtent;
     std::uint32_t count = 0;
-    dev.vk.GetSwapchainImagesKHR(dev.device, swapchain, &count, nullptr);
+    virtual_swapchain::getImages(dev, swapchain, &count, nullptr);
     // An exception must not leave vkCreateSwapchainKHR: without the memory for the swapchain's lists (or its
     // entry below) it is not copied, as without its semaphores.
     if (!finishes([&] {
@@ -51,7 +52,7 @@ void XrPresenter::Impl::onSwapchainCreated(VkSwapchainKHR swapchain, const VkSwa
         EVR_LOG("presenter: no memory for the swapchain's image list; this swapchain is not copied");
         return;
     }
-    dev.vk.GetSwapchainImagesKHR(dev.device, swapchain, &count, state.images.data());
+    virtual_swapchain::getImages(dev, swapchain, &count, state.images.data());
     VkSemaphoreCreateInfo semInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (std::uint32_t i = 0; i < count; ++i) {
         VkSemaphore semaphore = VK_NULL_HANDLE;
@@ -404,9 +405,9 @@ VkResult XrPresenter::Impl::present(VkQueue queue, std::uint32_t family, const V
         }
     }
     // The downstream present runs without our lock: it can re-enter the driver's swapchain code.
-    const auto timed = [this, queue](const VkPresentInfoKHR* present) {
+    const auto timed = [this, queue, family](const VkPresentInfoKHR* present) {
         const std::uint64_t start = window_timing::nowMicros();
-        const VkResult r = dev.vk.QueuePresentKHR(queue, present);
+        const VkResult r = virtual_swapchain::presentOrPassThrough(dev, queue, family, present);
         const std::uint64_t took = window_timing::nowMicros() - start;
         window_timing::addPresent(took);
         stall_watch::addDriverPresent(took);
