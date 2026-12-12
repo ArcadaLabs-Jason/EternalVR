@@ -227,8 +227,41 @@ path raises it to at least 120, `stereo-reentry.md`). Read live on the test PC a
 | `rs_enable` | 1, then 0 at 10.1 s | 0 is the stereo set's hold [inferred: which write took it there is not logged] |
 
 **Dynamic resolution** is `rs_enable` (its readers and the scale compare: `stereo-routes.md`, from type info),
-forced to 0 under Route S. Which of `rs_enable` and `r_enableResolutionScale` the menu's Resolution Scaling Mode
-writes is still not seen on the rig: both read 1 at session start while the profile's mode was Off.
+forced to 0 under Route S.
+
+**What the Video menu's Resolution Scaling Mode writes** (2026-11-23, ki-rig-sweep round 3) [static]: the
+profile keeps the mode as `advResolutionScalingMode` (profile + 0x12298: 0 Off, 1 Static, 2 Dynamic), the static
+scale as a fraction (+ 0x12294, 1.0 by default) and the target frame rate as
+`advResolutionScalingTargetFrameRate` (+ 0x1229C). Each change of one of them calls 0x1422AC0, which writes the
+cvars through the engine's setters (the cvar objects by their registrations):
+
+| Mode | `rs_enable` (0x66EC860) | `rs_forceResolution` (0x66EC8E0) | more |
+|---|---|---|---|
+| Off | 0 | 0 | |
+| Static | 0 | the scale (0 when it is 1.0) | |
+| Dynamic | 1 | 0 | `rs_dropMilliseconds` and `rs_raiseMilliseconds`, 1000 / the target times two other values the function reads (16.5 ms for the drop at the test PC's target of 60: 0.99 of the frame) |
+
+`r_enableResolutionScale` is not written by the mode (it read 1 throughout the runs below). The engine's scale
+(0x1CEE520) takes `rs_forceResolution` when it is above 0 (clamped), else 1.0 while `rs_enable` is 0 (and one
+more cvar at 0x66EC960 is 0), else the dynamic scale [static].
+
+On the rig the menu's writes were made from the console in play as the menu makes them (`rs_enable` and
+`rs_forceResolution` with the same values; `tools/rig/qa/qa-scenarios-sweep.ps1`, res-scaling and res-scaling-mono:
+Static 50% at 20 s, Dynamic at 45 s, Off at 70 s), the values read back by the `game settings:` line (every 10 s
+when they change) [rig, log]:
+
+- **Stereo (Route S, per-eye TAA, the default):** Static holds: `rs_forceResolution 0.5` read back, and the eye
+  images lost detail as a half-size render does (eye L captures every 600 pairs, the centre's edge energy 19.2 to
+  19.4 before, 11.5 and 11.7 during Static, 17.7 to 20.2 after; run d1). Dynamic does not: the per-eye TAA set
+  writes it back in the same tick (`seq-taa: rs_enable 1 -> 0`), and the read-back never shows 1. The layer holds
+  `rs_enable 0` in stereo on purpose: dynamic resolution resizes the engine's images by the frame's parity, which
+  the per-eye histories cannot follow (`stereo-routes.md`; the refraction and SSDO hooks hold their history off
+  while it reads non-zero). `forceFullResolution` on each eye's view stops the dynamic scale only, not
+  `rs_forceResolution`.
+- **Head-tracked mono:** nothing of the layer writes either cvar: the read-backs follow each write (`rs_enable 1`
+  through the Dynamic window, `rs_forceResolution 0.5` through the Static one), and the GPU's busy time per frame
+  was 3.3 ms in Static against 3.8 to 4.2 ms before and after it. Whether Dynamic lowers the scale was not seen: the test PC's GPU was
+  far from its target there.
 
 Since 0.1.103 the layer's `game settings:` line logs `com_adaptiveTickMaxHz` next to `rs_enable` and
 `r_swapInterval` (`vkcore/game_settings_line.cpp`), so every session's log has the three pacing cvars of T-047.
@@ -260,6 +293,23 @@ Measured on the test PC with the layer's own hooks (the camera hook at the build
 
 Since the box-run branch the render latch's 10 s line (`latch: the view each latch took against the newest the
 camera hook had written, since the last line: ...`) carries this count in every session (`vkcore/latch_depth.*`).
+
+## 7c. The audio listener's input (R10 open question 9, ROADMAP M5; 2026-11-23)
+
+Measured on the test PC with a read-only hook at the listener job's SetListener call (`ETERNALVR_TEST_LISTENER=1`,
+`docs/rig-findings/audio-listener.md`), OpenXR simulator, e1m2, Stereo (Route S) and Mono [rig, log]:
+
+| Fact | Value | Conf. |
+|---|---|---|
+| Listener job | RVA 0x43A1F0 (frame-job table 0x388EE00, after `idCommonLocal::Frame`); for each of 4 local players with `players[i].valid`: `soundSystem` (global RVA 0x47DD9E0) vslot 0x68, then `idSoundWorld2ManagerLocal` vslot 0x40 = SetListener (RVA 0x1D9F110) | [static] |
+| Its arguments | `r8` = frame block + 0x3664 + i x 0xA00 (`players[i].view.vieworg`, the frame block being `gameFrameReturn_t` - 0x3580), `r9` = + 0x3670 (`viewaxis`); final at RVA 0x43A29E (`lea rdx, [rsp+0x20]`, the watch's hook) | [static], [rig] |
+| What it reads | the render view the camera hook wrote at the build point in the same frame: 74,232 of 74,232 player-0 calls in 8 runs matched the newest head view written, from the same `renderView_t`; 0 an older one, 0 the game's own view | [rig] |
+| Order | the build point (game frame job) before the listener job, in every frame measured | [rig] |
+| Route S | `players[0].view` holds the centre head; the listener is at the centre of the eyes | [code], [rig] |
+| Downstream | SetListener queues message 10 {position, forward = row 0, up = row 2} to the sound thread; 0x1D9E5C0 case 10 -> 0x1D88A20 -> 0x1D87FA0 case 3 -> Wwise `SetPosition` (RVA 0x1EC4B40), y and z swapped | [static] |
+| `s_lockListener` | registered, no reader | [static] |
+| `s_showPaths 1` | set from the command line: no overlay seen in eye captures while the head swayed | [rig] |
+| `s_panningRule` | cvar object RVA 0x6B48CB0; the Audio menu's Speaker Configuration (Speakers 0 / Headphones 1); saved in the profile's cvar list (RVA 0x141FF19); 0 on the test PC; registered in a form the layer's cvar locator does not read | [static], [rig] |
 
 ## 8. Scripts
 

@@ -68,6 +68,12 @@ bool aimsWithHead(ForcedReason reason);
 // place stay the player's.
 bool yieldsAimOnly(ForcedReason reason);
 
+// True for the reason under which the game sets the view angles itself, a forced call (a glory kill's or a
+// Meat Hook pull's turn): its values there do not build on what head aim wrote
+// (docs/rig-findings/platform-spin.md). Not the settling after it, nor the other reasons, where that was not
+// seen.
+bool gameSetsViewAngles(ForcedReason reason);
+
 class ForcedAngleGate {
 public:
     // `resumeFrames`: game frames to keep yielding after the last signal (the game can apply a forced

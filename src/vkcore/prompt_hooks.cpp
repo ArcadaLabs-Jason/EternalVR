@@ -283,7 +283,9 @@ const char* onKeyNameText(int keyNum) {
         const input::KeyNameAnswer answer = mp_guard::allowsGameTouch()
                                                 ? input::keyNameAnswer(returnAddress, g_keyNameCallers)
                                                 : input::KeyNameAnswer::Game;
-        if (answer == input::KeyNameAnswer::Game) {
+        // A hint bar shortcut's hold button named (prompt_hint_keys.hpp), or the game's text.
+        ours = answer == input::KeyNameAnswer::LayerKey ? hintKeysHoldText(keyNum) : nullptr;
+        if (answer == input::KeyNameAnswer::Game || ours != nullptr) {
             return;
         }
         const auto key = std::ranges::find(g_keyNames, keyNum, &std::pair<int, std::string_view>::first);

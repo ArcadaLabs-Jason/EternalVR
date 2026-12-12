@@ -275,7 +275,8 @@ Chain [static-verified]:
 - `s_lockListener` (object 0x6B493B0) has no reader outside its registration [inferred: dead in retail].
   `s_showPaths` (object 0x6B44730) is read by the debug path 0x1D82590.
 
-**Conclusion [inferred: frame ordering].** The head-tracked build point writes `players[0].view` during the
+**Conclusion [inferred: frame ordering; measured 2026-11-23 in `audio-listener.md`: confirmed on the rig, every
+listener update took the newest head view].** The head-tracked build point writes `players[0].view` during the
 game frame and the listener job reads it afterwards in the same frame, so the listener already follows the
 rendered head's position and orientation, and the M5 audio criterion may already hold. It keeps holding as
 long as the stereo path keeps writing the centre-eye head pose into `players[0].view`.

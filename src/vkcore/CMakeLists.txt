@@ -77,6 +77,12 @@ target_include_directories(evr_latch_depth PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(evr_latch_depth PUBLIC cxx_std_20)
 target_link_libraries(evr_latch_depth PRIVATE evr_warnings)
 
+# What the audio listener was given against the camera hook's views (listener_match.hpp), tested without the game.
+add_library(evr_listener_match STATIC listener_match.cpp)
+target_include_directories(evr_listener_match PUBLIC "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(evr_listener_match PUBLIC cxx_std_20)
+target_link_libraries(evr_listener_match PRIVATE evr_warnings evr_xr_math)
+
 # Parallel Eye Rendering's switch and what it selects (parallel_eyes_settings.hpp), tested without the game.
 add_library(evr_parallel_eyes_settings STATIC parallel_eyes_settings.cpp)
 target_include_directories(evr_parallel_eyes_settings PUBLIC "${PROJECT_SOURCE_DIR}/src")
@@ -110,6 +116,7 @@ add_library(evr_layer SHARED
     device_augment.cpp
     device_entry.cpp
     dlss_dll.cpp
+    dlss_events.cpp
     dlss_menu_hooks.cpp
     edge_margin_setting.cpp
     eye_capture.cpp
@@ -139,6 +146,7 @@ add_library(evr_layer SHARED
     key_inject.cpp
     layer_entry.cpp
     light_cull.cpp
+    listener_watch.cpp
     crash_note.cpp
     hang_note.cpp
     log.cpp
@@ -256,6 +264,7 @@ add_library(evr_layer SHARED
     taa_resize.cpp
     test_cpu_load.cpp
     test_keys.cpp
+    test_tracking_loss.cpp
     marker_hooks.cpp
     ui_capture.cpp
     ui_engine.cpp
@@ -409,6 +418,7 @@ target_link_libraries(evr_layer PRIVATE
     evr_game_settings_line
     evr_game_string
     evr_latch_depth
+    evr_listener_match
     evr_parallel_eyes_settings
     evr_vrs_khr_plan
     evr_ssr_fade_patch

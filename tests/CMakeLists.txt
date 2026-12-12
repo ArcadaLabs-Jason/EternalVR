@@ -359,6 +359,7 @@ if(TARGET evr_device_features)
             vkcore/hook_guard_tests.cpp
             vkcore/job_nodes_tests.cpp
             vkcore/latch_depth_tests.cpp
+            vkcore/listener_match_tests.cpp
             vkcore/light_cull_tests.cpp
             vkcore/log_cap_tests.cpp
             vkcore/parallel_eyes_settings_tests.cpp
@@ -377,7 +378,7 @@ if(TARGET evr_device_features)
             vkcore/view_water_start_tests.cpp
             vkcore/vrs_khr_plan_tests.cpp
         DEPENDS evr_adapter_order evr_code_refs evr_debug_script evr_device_features evr_dump_format evr_game_settings_line
-            evr_game_string evr_latch_depth evr_parallel_eyes_settings evr_mp_policy evr_vrs_khr_plan evr_ssr_fade_patch evr_stereo_seq)
+            evr_game_string evr_latch_depth evr_listener_match evr_parallel_eyes_settings evr_mp_policy evr_vrs_khr_plan evr_ssr_fade_patch evr_stereo_seq)
 endif()
 
 # The shader census tool (tools/shader_census) is tested on synthetic SPIR-V, with no SDK needed.
@@ -442,6 +443,7 @@ evr_add_test(evr_stereo_seq_tests
         stereo_seq/ssr_noise_tests.cpp
         stereo_seq/stack_budget_tests.cpp
         stereo_seq/stereo_taa_tests.cpp
+        stereo_seq/view_jump_tests.cpp
         stereo_seq/vis_gate_tests.cpp
     DEPENDS evr_stereo_seq evr_xr_math)
 

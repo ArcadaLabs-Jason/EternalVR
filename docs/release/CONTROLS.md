@@ -249,7 +249,7 @@ backing out with B or Y does not switch the weapon mod.
 | Either stick up / down | Scroll (on the Dossier map: see below) |
 | Either stick left / right | Previous / next tab (on the Dossier map: see below) |
 | Either stick click | Centre the Dossier map on you (the game's C key) |
-| X, Y or right stick click named in the hint bar at the bottom | That shortcut (the Dossier's Arsenal: customize weapon, equip or unequip the mod, customize the weapon wheel; the custom weapon wheel: change its size, reset it to default) |
+| X, Y or right stick click named in the hint bar at the bottom | That shortcut (the Dossier's Arsenal: customize weapon, equip or unequip the mod, customize the weapon wheel; the custom weapon wheel: change its size, reset it to default; the settings: hold X to restore the defaults; the save slots: hold X to delete one, then confirm) |
 | Left Menu button, tap | Pause / resume |
 | Hold left Menu + pull a trigger | Save a screenshot of each eye for bug reports (no click) |
 | Hold both sticks pressed, then pull a trigger (under SteamVR, Touch controllers only) | The same screenshot (no click) |

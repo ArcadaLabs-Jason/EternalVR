@@ -678,8 +678,12 @@ Required for v1
       default. If a seated punch threshold is needed, it has a unit test (T-106)
 - [x] Room-scale head offset (T-062): a 0.8 m lean logs a clamp at 0.60 ±0.01 m; the head moved into a
       wall reaches full fade within 150 ms; shots come from the last valid head position
-- [ ] Audio listener follows the rendered head position and orientation (checked with `s_showPaths 1`
-      while turning the head, R10 section 5)
+- [x] Audio listener follows the rendered head position and orientation (R10 section 5), checked with the
+      listener watch (`ETERNALVR_TEST_LISTENER=1`): every listener update the engine makes matches the head view
+      the layer rendered, with the body still and the head turning. Reworded 2026-11-23: the check first named
+      `s_showPaths 1`, which draws no overlay that can be read in this build. Ticked 2026-11-23 on the test PC:
+      74,232 of 74,232 updates in 8 runs, Stereo and Mono, 90 degrees of yaw, 20 of pitch, 30 of roll and a 0.3 m
+      offset; nothing needed building (`docs/rig-findings/audio-listener.md`). Not tried in a headset yet
 
 v1 if time allows
 - [ ] Two-hand support grip (T-195 to T-197; the last step of the arms track, "Plan from v0.1.49"); no virtual
@@ -924,9 +928,16 @@ Required for v1
       through the NGX interposition in VR sessions only with the preset set at feature creation, K by default (the
       rig check of 2026-09-30, `docs/rig-findings/dlss-dll.md` section 7; the merge QA's DLSS scenarios with 310.9.1);
       the Play tab names the DLSS version that runs. History: the engine's own resets reach both eyes' features
-      together, and eye R's after a missed tick (`TaaResetPlanner`, `NgxResetBook`, unit tests). Still open: the rest
-      of R07's list (snap turn, recenter, tracking loss, scripted teleports, a world frozen under a menu) raises no
-      reset of the layer's own, and NGX's own work passing through untouched has no check of its own
+      together, and eye R's after a missed tick (`TaaResetPlanner`, `NgxResetBook`, unit tests). The rest of R07's
+      list, measured on the test PC on the OpenXR simulator with DLSS 310.9.16 (`docs/rig-findings/dlss-resets.md`,
+      2026-11-23; not yet seen in a headset): a turn of the view over 12 degrees in one game frame (a snap turn, a
+      recenter, a head pose found again after a tracking loss, a teleport that sets a new heading) now resets both
+      eyes' DLSS history, with a log line naming its cause, a sustained turn at its start only and at most 3 in 90
+      game frames (`stereo_seq/view_jump.*`, unit tests; before it the picture stayed 7 to 19 % further from the
+      settled one over 8 frames, on the simulator); a move alone (a teleport) needs none, DLSS letting go of the
+      history by itself; a head reported as not tracked renders mono and the missed-tick reset covers its end; the
+      engine resets both eyes itself when the pause menu closes. Still open: NGX's own work passing through untouched
+      has no check of its own (what one would take: the same page, section 8)
 - [ ] AMD and Intel through OptiScaler (D-031, T-065, T-072; its priority follows the number of AMD and
       Intel players, and v1 may ship the game's native TAA on them, D-049). Not in the beta (2026-11-13): it is
       not built yet and there is no AMD tester, so AMD and Intel GPUs run the game's own TAA in VR, as on every

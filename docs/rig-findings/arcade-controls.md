@@ -127,8 +127,10 @@ the first press in every run). Layers of branch `arcade-controls`:
 
 - A headset, and controller families other than the simulator's Touch (the map reads the same hand fields every
   family's bindings fill; a Vive wand's trackpad is its stick there).
-- The Game Pass build at run time (the same layouts and the same Windows message; the pad thread's code was read on
-  Steam only).
+- Classic DOOM's play on the Game Pass build. Run there since (1.0.56.0, docs/rig-findings/game-pass-checks.md
+  section 1): the watch, the pad's first read, the chooser's selection, A, the Menu button's back and close and the
+  gameplay actions after it as here; that account's classic DOOM is not installed (its install screen, 0 of 14
+  disks), so the walk, turn and fire were not seen there.
 - DOOM II (the floppy is not unlocked in the rig's save: its tile shows a question mark) and the computer's login
   and install screens (screens 2 and 3), which the rule treats as its menus.
 - A real pad connected at the same time (the merge is the virtual gamepad's). A real pad on user index 1 or

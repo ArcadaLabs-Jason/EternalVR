@@ -2,6 +2,7 @@
 
 #include "vkcore/camera_anim_hook.hpp"
 #include "vkcore/game_text.hpp"
+#include "vkcore/listener_watch.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
 
@@ -160,6 +161,7 @@ ViewHookStatus installViewHooks(ViewHookSink* sink) {
         // The hands animation's camera, read for the game view hook (camera_anim_hook.hpp).
         if (g_status.gameView) {
             camera_anim::install(text);
+            listener_watch::install(text); // ETERNALVR_TEST_LISTENER=1 only (listener_watch.hpp)
         }
     });
     return g_status;

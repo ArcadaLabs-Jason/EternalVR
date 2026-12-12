@@ -11,12 +11,14 @@
 #include "vkcore/debug_commands.hpp"
 #include "vkcore/demon_view.hpp"
 #include "vkcore/head_sweep.hpp"
+#include "vkcore/listener_watch.hpp"
 #include "vkcore/menu_input.hpp"
 #include "vkcore/menu_model_hook.hpp"
 #include "vkcore/mp_guard.hpp"
 #include "vkcore/pose_guards.hpp"
 #include "vkcore/reticle_depth.hpp"
 #include "vkcore/stall_watch.hpp"
+#include "vkcore/test_tracking_loss.hpp"
 #include "xr_math/camera_anim.hpp"
 
 #include <cmath>
@@ -86,7 +88,7 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
         record.locatedQpc = qpcNow();
         record.cameraHookQpc = record.locatedQpc;
         constexpr XrSpaceLocationFlags needed = XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
-        if (XR_FAILED(r) || (location.locationFlags & needed) != needed) {
+        if (XR_FAILED(r) || (location.locationFlags & needed) != needed || test_tracking_loss::lost()) {
             ++gameViewsSkipped;
             return;
         }
@@ -122,10 +124,16 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
     Quat headXr = normalize(Quat{record.pose.orientation.x, record.pose.orientation.y,
                                  record.pose.orientation.z, record.pose.orientation.w});
     if (settings.swayPeriod > 0.0f) {
-        headXr = normalize(xr_math::headSwayAround(settings.swayBaseYaw, settings.swayBasePitch,
-                                                   settings.swayYaw, settings.swayPitch, settings.swayPeriod,
-                                                   qpcSeconds(record.locatedQpc)) *
-                           headXr);
+        headXr = normalize(
+            xr_math::headSwayAround(settings.swayBaseYaw, settings.swayBasePitch, settings.swayYaw,
+                                    settings.swayPitch, settings.swayPeriod, qpcSeconds(record.locatedQpc)) *
+            headXr *
+            xr_math::headRollSway(settings.swayRoll, settings.swayPeriod, qpcSeconds(record.locatedQpc)));
+    }
+    {
+        Vec3 at{p.position.x, p.position.y, p.position.z};
+        test_tracking_loss::hold(headXr, at); // ETERNALVR_TEST_TRACKING_LOSS=...,frozen
+        record.pose.position = {at.x, at.y, at.z};
     }
     record.pose.orientation = {headXr.x, headXr.y, headXr.z, headXr.w};
     // The compositor keeps the LOCAL pose; the game is given the head in room space (recenter, room-scale).
@@ -282,6 +290,15 @@ void XrPresenter::Impl::onGameView(std::byte* renderView, std::byte* player) {
                           settings.unitsPerMetre},
                          gameFovX);
     controllers::endGameView(renderView, player, *body, eye, clear.validOffset, settings.unitsPerMetre);
+    {
+        // ETERNALVR_TEST_LISTENER=1: what the audio listener is given is compared with this
+        // (listener_watch.hpp).
+        const float gameAxisRows[9] = {gameAxis.forward.x, gameAxis.forward.y, gameAxis.forward.z,
+                                       gameAxis.left.x,    gameAxis.left.y,    gameAxis.left.z,
+                                       gameAxis.up.x,      gameAxis.up.y,      gameAxis.up.z};
+        const float gameEye[3] = {eye.x, eye.y, eye.z};
+        listener_watch::noteHeadView(renderView, gameEye, gameAxisRows, settings.unitsPerMetre);
+    }
     if (controllers::pilotingDemon()) {
         controllers::notePilotView(*body, offset, view); // the demon's models stay on this view
     }

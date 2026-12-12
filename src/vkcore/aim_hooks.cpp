@@ -122,6 +122,8 @@ std::atomic<const std::byte*> g_viewPlayer{nullptr};
 std::atomic<bool> g_headAims{false};
 // The gate yields only the aim (the weapon wheel is up; camera hook only): `yielding` stays false.
 std::atomic<bool> g_aimOnly{false};
+// The gate yields because the game sets the view angles itself (not its settling; camera hook only).
+std::atomic<bool> g_gameSetsView{false};
 // The view follows the head because the player swims (camera hook only), and how often that changed.
 std::atomic<bool> g_swimAims{false};
 std::atomic<std::uint64_t> g_loggedSwims{0};
@@ -433,6 +435,7 @@ void updateForcedView(const std::byte* player, bool cutscene, bool cameraAnimati
     const bool aimOnly = yield && input::yieldsAimOnly(s.gate.reason());
     g_headAims.store(headAims);
     g_aimOnly.store(aimOnly);
+    g_gameSetsView.store(yield && input::gameSetsViewAngles(s.gate.reason()));
     s.yielding.store(yield && !aimOnly);
     noteClimbAim(headAims && settings().aim == input::AimSource::Hand);
     if (s.gate.reason() != s.lastReason) {
@@ -457,6 +460,10 @@ bool wheelView() {
 
 bool forcedView() {
     return gateLive() && state().yielding.load();
+}
+
+bool gameSetsView() {
+    return gateLive() && g_gameSetsView.load();
 }
 
 ForeignViewWrites takeForeignViewWrites() {

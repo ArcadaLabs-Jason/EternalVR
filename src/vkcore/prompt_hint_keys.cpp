@@ -347,6 +347,33 @@ void updateHintKeys(menu::RouterInput& in) {
     g_pauseHeldUntil.store(hold ? now + kPauseHoldStale : 0, std::memory_order_relaxed);
 }
 
+const char* hintKeysHoldText(int keyNum) {
+    const std::shared_ptr<const input::PromptLabelSet> labels = currentPromptLabels();
+    if (!g_installed.load(std::memory_order_acquire) || !labels || !mp_guard::allowsGameTouch()) {
+        return nullptr;
+    }
+    const std::uint64_t now = window_timing::nowMicros();
+    std::array<double, menu::kHintShortcuts.size()> since = menu::hintsNeverShown();
+    for (std::size_t i = 0; i < since.size(); ++i) {
+        since[i] = menu::hintSinceShown(now, g_shownAt[i].load(std::memory_order_relaxed));
+    }
+    const std::optional<std::size_t> shortcut =
+        menu::hintHoldShortcut(keyNum, since, menu::HintKeysTuning{}.shownFresh);
+    if (!shortcut) {
+        return nullptr;
+    }
+    const std::string& name = labels->menuHints[buttonIndex(menu::kHintShortcuts[*shortcut].button)];
+    if (name.empty()) {
+        return nullptr;
+    }
+    if (!g_named[*shortcut].exchange(true, std::memory_order_relaxed)) {
+        EVR_LOG("prompts: the hint bar's hold button names %c (key 0x%X): %s",
+                static_cast<char>(menu::kHintShortcuts[*shortcut].virtualKey), static_cast<unsigned>(keyNum),
+                name.c_str());
+    }
+    return name.c_str();
+}
+
 bool hintKeysHoldPause() {
     return window_timing::nowMicros() < g_pauseHeldUntil.load(std::memory_order_relaxed);
 }

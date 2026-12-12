@@ -307,6 +307,10 @@ off; revisit a legs-only shadow as an experiment later.
 - Set `s_panningRule 1` (headphones) when VR is active [C cvar].
 - If our camera write happens before the listener update, head translation may already reach the
   listener; orientation will still follow body yaw. Confirm on the rig [U].
+- Measured 2026-11-23 (`docs/rig-findings/audio-listener.md`): the camera write comes first, and since the
+  layer writes the head's whole axis into the render view, the listener follows the head's yaw, pitch, roll
+  and position in Stereo and Mono; no listener hook is needed. `s_panningRule` is the Audio menu's Speaker
+  Configuration; left to the player.
 
 ## 6. Haptics tie-in (brief)
 

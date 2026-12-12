@@ -16,6 +16,10 @@
 // the player had: it is taken to hold the head yaw injected last, so the view faces where the game put it
 // and the body keeps its heading in the room. Taking it to hold none turned the view by the head's whole
 // yaw in the room (a standing player turned round in the room ended every glory kill facing backwards).
+// A value of the game's own that it does not put back is no hold: a rotating platform turns the delta head
+// aim wrote a little every tick, so each new value holds the head yaw injected last
+// (docs/rig-findings/platform-spin.md). A forced call is the exception: the game sets the view itself, its
+// values ignore head aim's writes, and each new one counts as held, as before.
 
 #include "common/quat.hpp"
 #include "xr_math/head_view.hpp"
@@ -61,6 +65,10 @@ struct HeadAimState {
     bool hasRestored = false; // the last rewrite matched `restored`
     Written restored{};
     bool restoredIsOurs = false; // `restored` is a value head aim wrote, not one of the game's own
+    // The game put `restored` back at least once (a hold, not a one-frame turn), or set it in a forced call.
+    // Read only while hasRestored is set; cleared with each new value outside a forced call, and by
+    // rebaseHeadYaw.
+    bool restoredHeld = false;
 };
 
 struct HeadAimStep {
@@ -73,24 +81,31 @@ struct HeadAimStep {
 // One game frame. `game` is the game's own angles as its delta now stands: the user command's angles plus
 // deltaViewAngles (not the frame's view angles, which the game can build before it rewrites the delta,
 // or from a scripted source); `deltaYaw` that delta's yaw; `head` the head's angles; `gameRewrote` is
-// true when the game replaced the delta since the last injection. pitchLimit clamps the target.
+// true when the game replaced the delta since the last injection; `gameSetsView` when the game sets the view
+// itself (a forced call: its values do not build on head aim's writes, so a new one counts as held).
+// pitchLimit clamps the target.
 HeadAimStep headAimStep(HeadAimState& state,
                         const IdAngles& game,
                         float deltaYaw,
                         const IdAngles& head,
                         bool gameRewrote,
+                        bool gameSetsView = false,
                         float pitchLimit = 89.0f);
 
 // The head yaw the game's yaw holds now, for a frame head aim does not write (a forced view): what
 // headAimStep would subtract, without changing the state. `deltaYaw` and `gameRewrote` as for headAimStep.
-// A value of the game's own holds what the delta held before it (viewHeadYaw).
+// A value of the game's own holds what the delta held before it: the head yaw of a delta the game held (put
+// back at least once), else the head yaw injected last.
 float headYawHeld(const HeadAimState& state, float deltaYaw, bool gameRewrote);
 
 // The head yaw the player's view angles held in the last frame head aim aimed: the one the delta the game
 // held then carries (a value head aim wrote earlier, which the game put back, or its own), else the head yaw
 // injected last. While the game keeps putting a delta back, head aim's writes never reach the view, so the
 // head yaw injected last is not in it: in gamepad mode Use at a Sentinel Crystal put back a delta written
-// with the head 8 degrees from where it was when the menu came up (rig, 2026-11-12, run pa9).
+// with the head 8 degrees from where it was when the menu came up (rig, 2026-11-12, run pa9). It reads the
+// value the game rewrote in that frame, which the frame's view was built from, so it needs no hold check of
+// its own: headAimStep took that value to hold the head yaw the rule in replacedHeadYaw gives (on a rotating
+// platform, the head yaw injected the frame before), and a camera or menu taking over keeps the frame's body.
 float viewHeadYaw(const HeadAimState& state);
 
 // The body yaw under a scripted camera, which starts from the player's view angles and ignores the delta:
@@ -137,6 +152,11 @@ void noteWritten(HeadAimState& state, float writtenDeltaYaw);
 // looks up), each `amplitude * sin(2 pi t / period)` degrees; applied as sway * head. Identity when the
 // period is not positive.
 Quat headSway(float yawDegrees, float pitchDegrees, float periodSeconds, double seconds);
+
+// ETERNALVR_TEST_HEAD_SWAY's optional roll: the head rolled about its own forward axis (OpenXR -Z) by
+// `rollDegrees * sin(2 pi t / period)`, applied as head * roll (positive rolls the top of the head to the
+// left).
+Quat headRollSway(float rollDegrees, float periodSeconds, double seconds);
 
 // A constant test head turn in the same axes (the sway's value at its quarter-period peak).
 Quat headTurn(float yawDegrees, float pitchDegrees);

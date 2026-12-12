@@ -78,6 +78,25 @@ const HeadAimState::Written* findWritten(const HeadAimState& state, float deltaY
     return nullptr;
 }
 
+// The head yaw the view held when the game replaced the delta with a new value of its own. While the game
+// holds a delta (puts it back frame after frame), head aim's writes never reach the view: the one the held
+// delta carries. A value of its own seen in one frame only is not a hold: head aim's write after it reached
+// the game, which then changed it again (a rotating platform turns the delta a little every tick), so it
+// holds the head yaw injected last. Taken as the first value's head yaw, every frame on the platform turned
+// the body by the head's or the hand's yaw since the ride began, and the player spun faster and faster.
+// A forced call's values look alike (a new value in each frame) but ignore head aim's writes: under head aim
+// a glory kill's or a Meat Hook pull's turn (the only such runs outside rotating platforms in the test PC's
+// head aim scenarios). headAimStep counts those as held (`gameSetsView`), so that run keeps the head yaw it
+// started from, as before. Where the forced-view gate is not live (neither the controllers nor gamepad mode
+// read the game) they take the new rule: a body off by the head's motion during the turn (a few degrees,
+// once).
+float replacedHeadYaw(const HeadAimState& state) {
+    if (state.hasRestored && state.restoredHeld) {
+        return state.restored.injectedYaw;
+    }
+    return state.injected ? state.injectedYaw : 0.0f;
+}
+
 } // namespace
 
 float headYawHeld(const HeadAimState& state, float deltaYaw, bool gameRewrote) {
@@ -91,7 +110,7 @@ float headYawHeld(const HeadAimState& state, float deltaYaw, bool gameRewrote) {
     if (const HeadAimState::Written* w = findWritten(state, deltaYaw)) {
         return w->injectedYaw;
     }
-    return viewHeadYaw(state);
+    return replacedHeadYaw(state);
 }
 
 float viewHeadYaw(const HeadAimState& state) {
@@ -137,32 +156,37 @@ HeadAimStep headAimStep(HeadAimState& state,
                         float deltaYaw,
                         const IdAngles& head,
                         bool gameRewrote,
+                        bool gameSetsView,
                         float pitchLimit) {
     HeadAimStep step;
     // What the view held in the last frame: a value of the game's own re-aims that view.
-    const float inView = viewHeadYaw(state);
+    const float inView = replacedHeadYaw(state);
     // The head yaw the delta holds now.
     float inDelta = state.injected ? state.injectedYaw : 0.0f;
     if (!gameRewrote) {
         state.hasRestored = false; // a hold of the delta lasts only while the game keeps rewriting it
     } else {
-        state.hasRestored = state.hasRestored && sameDelta(state.restored.deltaYaw, deltaYaw);
-        if (!state.hasRestored) {
+        const bool again = state.hasRestored && sameDelta(state.restored.deltaYaw, deltaYaw);
+        state.hasRestored = again;
+        if (again) {
+            state.restoredHeld = true; // put back: head aim's write after it never reached the view
+        } else {
             if (const HeadAimState::Written* w = findWritten(state, deltaYaw)) {
                 state.restored = *w;
                 state.restoredIsOurs = true;
             } else {
                 // The game's own value: it re-aimed the view, which held the last injected head yaw, or, when
-                // the game was holding a delta at the last frame (hasRestored: head aim's writes since never
-                // reached the view), the head yaw that delta carries (viewHeadYaw). That is the head yaw the
-                // body was taken without in those frames, so the body goes on from where it was instead of
-                // jumping by the head's motion while the game held its delta (after a cutscene with the
+                // the game was holding a delta (put back frame after frame: head aim's writes since never
+                // reached the view), the head yaw that delta carries (replacedHeadYaw). That is the head yaw
+                // the body was taken without in those frames, so the body goes on from where it was instead
+                // of jumping by the head's motion while the game held its delta (after a cutscene with the
                 // motion controllers too); with no delta held it is the last injected, as before. Kept, so a
                 // delta the game holds there frame after frame keeps the body still.
                 state.restored = {deltaYaw, inView};
                 state.restoredIsOurs = false;
             }
             state.hasRestored = true;
+            state.restoredHeld = gameSetsView; // a forced call's value: head aim's writes do not reach it
         }
         inDelta = state.restored.injectedYaw;
         step.restoredWrite = state.restoredIsOurs;
@@ -188,6 +212,15 @@ Quat headSway(float yawDegrees, float pitchDegrees, float periodSeconds, double 
     const double phase = std::fmod(seconds, static_cast<double>(periodSeconds)) / periodSeconds;
     const float s = static_cast<float>(std::sin(2.0 * std::numbers::pi * phase));
     return headTurn(yawDegrees * s, pitchDegrees * s);
+}
+
+Quat headRollSway(float rollDegrees, float periodSeconds, double seconds) {
+    if (!(periodSeconds > 0.0f) || rollDegrees == 0.0f) {
+        return Quat::identity();
+    }
+    const double phase = std::fmod(seconds, static_cast<double>(periodSeconds)) / periodSeconds;
+    const float s = static_cast<float>(std::sin(2.0 * std::numbers::pi * phase));
+    return Quat::fromAxisAngle({0.0f, 0.0f, 1.0f}, rollDegrees * s * kRadiansPerDegree);
 }
 
 Quat headTurn(float yawDegrees, float pitchDegrees) {

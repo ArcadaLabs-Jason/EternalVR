@@ -137,6 +137,8 @@ ideas, questions and setups that work (or do not).
 EternalVR is free and stays free. If you want to support it:
 [ko-fi.com/FanciestPeanut](https://ko-fi.com/FanciestPeanut).
 
+EternalVR is made by Jason Crawford, founder of [Arcada Labs](https://arcadalabs.com/?utm_source=github&utm_medium=readme&utm_campaign=eternalvr).
+
 ## Layout
 - `docs/SCOPE.md`: what I am building, requirements, in and out of scope
 - `docs/DECISIONS.md`: decision log

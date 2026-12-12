@@ -115,12 +115,15 @@ struct Settings {
     // tracked pose, for checking head tracking and head aim without a moving headset. An optional fourth
     // value (yaw,pitch,period,base) turns the head by `base` degrees of yaw first, so runs can be compared
     // around one view (a zero amplitude holds it), and a fifth tilts it by that pitch (up positive), the sway
-    // turning about the vertical from there (xr_math::headSwayAround): a head looking down at a gore nest.
+    // turning about the vertical from there (xr_math::headSwayAround): a head looking down at a gore nest. A
+    // sixth rolls the head about its own forward axis by that many degrees with the same period
+    // (xr_math::headRollSway): the audio listener's roll check.
     float swayYaw = 0.0f;
     float swayPitch = 0.0f;
     float swayPeriod = 0.0f;
     float swayBaseYaw = 0.0f;
     float swayBasePitch = 0.0f;
+    float swayRoll = 0.0f;
     StereoSettings stereo;   // ETERNALVR_MODE=stereo (head-tracked plus the engine's two views)
     ui_layer::UiSettings ui; // ETERNALVR_UI_LAYER and the quad's placement
     // ETERNALVR_MIRROR: what the game's window shows during stereo pairs (presenter_mirror.hpp).

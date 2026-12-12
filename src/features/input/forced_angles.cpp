@@ -36,6 +36,10 @@ bool yieldsAimOnly(ForcedReason reason) {
     return reason == ForcedReason::WeaponWheel;
 }
 
+bool gameSetsViewAngles(ForcedReason reason) {
+    return reason == ForcedReason::SetViewAngles;
+}
+
 ForcedAngleGate::ForcedAngleGate(int resumeFrames)
     : resumeFrames_(std::clamp(resumeFrames, 0, 600)), sinceSignal_(resumeFrames_ + 1) {}
 

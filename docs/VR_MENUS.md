@@ -430,6 +430,23 @@ bar. With the wand's layout on the simulator (a controller data file without lef
 buttons) the left Menu button turned UNEQUIP MOD into EQUIP MOD and the Dossier stayed open, and the left
 trackpad's click opened the weapon skins.
 
+**R in X's place: the settings' restore defaults and the save slots' delete.** Every settings tab's update
+adds RESTORE DEFAULTS on R (0x13) in slot 2 (0x1090498 and six more), and the save slots' screens add DELETE
+the same way (0x10A7EB2, 0x10BE8B1; read statically in build 25216728), with the text ids
+`#str_code_settings_restore_defaults` and `#str_cmd_delete`. R counts there only on a bar button with one of
+those two labels, and then the left primary (X on Touch, the left trackpad's click on wands) sends R. Both are
+hold buttons: the bar draws the key in a circle that fills while it is held, so their key does not come
+through the key token but through the command bar's hold calls to KeyNameText (`vkcore/prompt_command_bar.hpp`).
+That text is the button's name while the bar shows the shortcut (its button updated within 0.25 s:
+`menu::hintHoldShortcut`, `hintKeysHoldText`), logged once as `prompts: the hint bar's hold button names R
+(key 0x13): X`. The trigger and A still click there, and B still goes back. On the rig (2026-11-23, the
+simulator, Touch's layout; `tools/rig/qa/qa-scenarios-sweep.ps1`, settings-restore and pause-new-game): before,
+the settings' bar read `(R) RESTORE DEFAULTS` and X did nothing there (0.1.103's layer); a build that sent R but
+did not yet answer the hold calls showed `(R) DELETE`; now the bars read `(X) RESTORE DEFAULTS` and `(X) DELETE`. In the pause menu's settings (the Game tab) a 0.3 s tap of X changed nothing and a 2.5 s hold
+restored the tab's defaults with no question asked (Tutorials Off to On; the profile check saw the field
+change); on the save slots a 2.5 s hold brought up "Are you sure you want to delete this save file?" (NO
+highlighted), B closed it, and YES deleted the slot (NEW SLOT in its place).
+
 **The Fortress's collectible viewer** (the toy tables; `vkcore/prompt_viewer_keys.hpp`) shows its cursor, so
 the router takes it for a popup; the grips send Q and E there as everywhere, which turn its items. Its
 previous / next keys read `LG` / `RG` (the game wrote Q / E). The album posters open the same viewer with one

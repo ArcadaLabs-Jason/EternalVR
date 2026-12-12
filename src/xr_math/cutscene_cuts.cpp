@@ -53,6 +53,7 @@ float rebaseHeadYaw(HeadAimState& state, float headYaw) {
     state.writtenCount = 0;
     state.hasRestored = false;
     state.restoredIsOurs = false;
+    state.restoredHeld = false;
     return normalize180(held - headYaw);
 }
 

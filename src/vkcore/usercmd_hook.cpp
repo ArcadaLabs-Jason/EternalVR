@@ -22,6 +22,7 @@
 #include "vkcore/body_follow.hpp"
 #include "vkcore/bug_capture.hpp"
 #include "vkcore/demon_view.hpp"
+#include "vkcore/dlss_events.hpp"
 #include "vkcore/game_text.hpp"
 #include "vkcore/gamepad_mode.hpp"
 #include "vkcore/keep_active.hpp"
@@ -520,6 +521,7 @@ MappedInput runMapper() {
     }
     stageInputSummary(snapshot.frame, asked, out, dt, menuHold);
     s.viewQueue.add({0.0f, out.input.turnDegrees});
+    dlss_events::noteTurn(cfg.turn.mode == input::TurnMode::Snap ? out.input.turnDegrees : 0.0f);
     // The comfort vignette follows the motion sent (artificialMotion); the mapper counted at most this step.
     const float mapDt = std::min(dt, input::kMaxFrameSeconds);
     s.motionTurnRate.store(mapDt > 0.0f ? std::fabs(out.input.turnDegrees) / mapDt : 0.0f,

@@ -574,8 +574,9 @@ $facingNames = 'menu-crystal', 'menu-crystal-play', 'menu-rune', 'menu-rune-play
 $facing = @($menuScenarios | Where-Object { $facingNames -contains $_.Name })
 $menuScenarios += @(foreach ($aim in 'head', 'pad', 'view') { foreach ($s in $facing) { New-QaAimVariant $s $aim } })
 
-# The short pause menu of the first mission (Load Checkpoint, Exit; docs/release/KNOWN-ISSUES.md, Menus): a
-# measurement of what B and the Menu button do there, for a look at the shots and the notes.
+# The first mission's pause menu: a measurement of what B and the Menu button do there, for a look at the shots and
+# the notes. (The short menu with Load Checkpoint and Exit only, docs/release/KNOWN-ISSUES.md's Menus, is the death
+# screen: qa-scenarios-sweep.ps1, pause-new-game.)
 $menuScenarios += @(
     @{
         Name = 'pause-first-mission'; Kind = 'game'; OnlyByName = $true

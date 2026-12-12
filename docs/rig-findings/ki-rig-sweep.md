@@ -32,7 +32,7 @@ rewritten from that evidence without a run. Most player-visible first within eac
 | Image: fog and light shafts differ between the eyes "in a hallway in the second mission" | no: the spot is not named closely enough to find; the entry dates from 2026-09-28 |
 | Moments: the Ion Catapult and the escape pod in Mars Core | no (not got going on the test PC before; exploratory) |
 | Parallel Eye Rendering: both eyes the same after 31 resolution changes | no run: [code] `vkcore/view_clones.hpp` still turns view 1's clones off at the 32nd change of the targets (the first set counts as one), so the entry stands |
-| Menus: the settings' restore defaults still names R | no run: [code] the hint bar's R maps to Y only for the custom weapon wheel's reset (`features/menu/hint_keys.hpp`), so the entry stands |
+| Menus: the settings' restore defaults still names R | no run: [code] the hint bar's R maps to Y only for the custom weapon wheel's reset (`features/menu/hint_keys.hpp`), so the entry stands (superseded in round 3, section 3.2) |
 
 (b) needs a headset, a player, other hardware or another controller family (left as they are): the HUD panel and
 the wrist HUD's feel; room-scale walking; AMD and Intel cards; the untested controller bindings (Reverb G2, WMR,
@@ -211,3 +211,106 @@ no flight to cover.
 - The Ion Catapult and the escape pod in Mars Core; the Berserk
   fists in the hand.
 - The Meathook pull's vignette in a headset: how strong the pulse feels on a pull.
+
+## Round 3 (2026-11-23): the entries round 1 left, and the Resolution Scaling menu
+
+The build is main at `642c5a2c` (0.1.103) and this branch on it: the runs name their layer, `0.1.103` for main's
+own `windows-msvc` build, `send` for the first fix (X sends R, below) and `final` for the fix with the hold
+buttons named and the debug schedule's two new cvars (the layer of this branch's final code). The scenarios are in
+`tools/rig/qa/qa-scenarios-sweep.ps1` (by name only); the runs are `a1` to `k1` in this round's evidence folder.
+Labels as above, and [static] read from the game's code (build 25216728) without running it.
+
+### 3.1 The first mission's "short pause menu" is the death screen (Menus)
+
+Round 1 could not get the menu from a `+map` start. This round made the New Game: Campaign, Game Slot 3 (its save,
+Reclaimed Earth from 2026-10-11, deleted first: slots 1 and 2 hold the saves other scenarios need, and the
+suite's cloud restore put slot 3's save back after each run, checked on the files), NEW SLOT, the WELCOME TO DOOM
+ETERNAL! popup's OK, Hurt Me Plenty, `pause-new-game` [rig]. An occupied slot's own menu has Continue Game,
+Mission Select, Master Levels and Milestones only: no New Game, so a slot must be emptied first.
+
+- `f1` and `g1` (`final`): the New Game loaded `e1m1_intro`; its intro played (held skip, about 25 s on the screen),
+  and about 15 s after it the demons there killed the standing player (`game: the player died (death 1)` at
+  101.8 and 103.6 s) [log]. The left Menu button 2.4 and 1.6 s later opened a pause menu with Resume, Settings and
+  Milestones only; B closed it (`gameplay input back on`), and behind it was the death screen: LOAD CHECKPOINT and
+  EXIT low on the left over the grey death view, in both eyes alike [rig]. On it B sent Escape (and the popup's
+  keys) and the Menu button sent the pause (`controllers: action pause`), and neither did anything: no `gameplay
+  input back on`, the same screen in the shots [rig, log]. LOAD CHECKPOINT clicked with the trigger reloaded the
+  checkpoint (`mp guard: map load 'game/sp/e1m1_intro/e1m1_intro'` 0.5 s after the click) [log].
+
+So the entry's "short pause menu of the very first mission (Load Checkpoint, Exit)" is the death screen:
+docs/VR_MENUS.md's check 7 of 2026-09-26 saw it in `e1m1_intro` right after a New Game, which is where an idle
+player first dies [inferred: the same two items, the same map, the same start]. The flat game takes no Escape there
+either. The entry now says what the screen is and that Load Checkpoint with the trigger leaves it.
+
+### 3.2 The settings' restore defaults, and the save slots' delete (Menus)
+
+[static] Every settings tab's update adds RESTORE DEFAULTS to the hint bar on R in slot 2, the pad's X place
+(0x1090498 and six more), and the save slots' screens add DELETE the same way (0x10A7EB2, 0x10BE8B1); round 1's
+reading (R is sent only for the wheel's reset) was right, and the delete is the same case. Both are hold buttons:
+the bar draws the key in a circle that fills while it is held.
+
+- `a1` (`0.1.103`, `settings-restore`): the Game tab's bar read `(R) RESTORE DEFAULTS`; X with the pointer off the
+  items sent nothing (no menu line) and nothing changed [rig].
+- The fix (`features/menu/hint_keys.hpp`): R in slot 2 counts as a shortcut on a bar button whose text id is
+  `#str_code_settings_restore_defaults` or `#str_cmd_delete`, and the left primary (X on Touch) sends it, as the
+  wheel's reset does on Y. Since a hold button's key comes through the command bar's hold calls to the game's raw
+  key text, not the key token, that text is now the button's name while the bar shows the shortcut
+  (`menu::hintHoldShortcut`, `hintKeysHoldText`). Unit tests in `tests/features/menu/hint_keys_tests.cpp`.
+- `b1` (`send`): on the save slots X held 2.5 s sent R (`menu: hint bar: R down`, `up` 2.5 s later) and brought up
+  "Are you sure you want to delete this save file?" with NO highlighted; B closed it [rig]. The bar still read
+  `(R) DELETE`. In the settings a 2.5 s hold restored the Game tab's defaults with no question asked (Tutorials Off
+  to On; the suite's profile check saw `g_setting_tutorials2 '0' -> '1'`) [rig, log].
+- `c1` (`final`): the bars read `(X) RESTORE DEFAULTS` and `(X) DELETE` (`prompts: the hint bar's hold button names
+  R (key 0x13): X`); a 0.3 s tap of X changed nothing on the Game tab, a 2.5 s hold restored it; YES on the
+  delete's question emptied the slot (NEW SLOT) [rig, log]. `f1` and `g1` used that path for their New Game, and
+  `k1` ran `pause-new-game` and `settings-restore` once more on the final code with the same results (its only
+  failed check is the profile field the restore changes, as expected).
+
+The entry now says these two name X and that holding X does them. Not tried with real wands or in a headset (on
+wands the left trackpad's click is in X's place).
+
+### 3.3 Parallel Eye Rendering's 31 resolution changes (Image and performance)
+
+`a1`, `pe-resize-limit` (`0.1.103`, Parallel Eye Rendering on, e1m2, `r_useRayTracing` switched every 2 s from 12 s)
+[log, rig]: the first set of clones at 11.4 s and one more at 16.1 s (a remake after the start, not counted); the
+first switch found ray tracing already on and changed nothing; each of the next 31 switches rebuilt the clones
+within 0.1 to 0.2 s (builds 2 to 32, 14.0 to 74.0 s on the schedule), and the 32nd change (76.0 s) logged
+`view-clones: 33 builds and the engine's targets still change; clones off, view 0 alone from now on`. The XR shots'
+two halves differed by a mean 33.2 grey levels before and by 0.5 after: the same image in both eyes [rig]. A larger
+limit was not tried: Parallel Eye Rendering stays experimental, and a player would need 31 such changes in one
+session. The entry now gives the exact count.
+
+### 3.4 The Video menu's Resolution Scaling Mode
+
+What each choice writes, and how the layer's own cvars meet it, is in `engine-facts.md` section 7a. In short:
+Off writes `rs_enable 0` and `rs_forceResolution 0`, Static `rs_enable 0` and `rs_forceResolution` the scale,
+Dynamic `rs_enable 1` (and the drop and raise times from its target) [static]; none writes `r_enableResolutionScale`.
+In Stereo the per-eye TAA set writes `rs_enable 1` back to 0 in the same tick (`b1`, `res-scaling`), so Dynamic is
+silently off there, while Static holds and lowers the render (`d1`: the eye captures' detail fell from about 19.3
+to 11.6 while it was on) [rig, log]. In head-tracked mono nothing of the layer writes either cvar (`b1`,
+`res-scaling-mono`) [rig, log]. The layer holds `rs_enable 0` in Stereo on purpose (dynamic resolution resizes the
+engine's images by the frame's parity, which the per-eye histories cannot follow), so this is a KNOWN-ISSUES line,
+not a fix: Dynamic does nothing in Stereo, Static works, Mono keeps the player's choice.
+
+### 3.5 The time-boxed three
+
+- Fog and light shafts "in a hallway in the second mission": the only source is the owner's headset session of
+  2026-09-27 (late), which said the fog was "mostly fixed (none in e1m1, a little in an e1m2 hallway)" and named no
+  closer spot. Left as it is.
+- The Berserk fists: `g_dumpSpawnedEntities 1` in eight maps (`e1`, `i1`; the list is in the run folder's
+  `config-after` copy of the console log) found one Berserk pickup, `pickups_pickup_powerup_berserk_2`, in Hell
+  on Earth, dormant; none in Exultia, Cultist Base, Super Gore Nest, Mars Core, Doom Hunter Base, Taras Nabad or
+  Nekravol's first part (only spawned layers are listed). `j1`, `berserk-fists`: `teleport` onto it in a `+map`
+  start answered `entity not found`, and the held items stayed the shotgun and the plain melee's fists
+  (`weapon/player/fists_doom5melee`) [log]. Not reached; the entry stands.
+- Mars Core's escape pod: the dump names `slayer_gate_escape_pod_start_relay`. `h1`, `mars-core-pod`: the player
+  teleported to the Slayer Gate checkpoint, then `activatetargets` and `trigger` on the relay: no cutscene, ride or
+  forced view followed, and the player stood in the gate's airlock [log, rig]. The Ion Catapult's only names found
+  are its objective and a launch console's point of interest. Not reached; the entry stands.
+
+### 3.6 Left
+
+- The Berserk fists and Mars Core's pod and Ion Catapult, as before; a save from Hell on Earth past the Berserk, or
+  a played route to the pod, would reach them.
+- The hold buttons' X in a headset and with real wands; the settings' other tabs' restore (only the Game tab ran).
+- Whether Dynamic resolution lowers the scale in Mono under load: the test PC's GPU was far from its target.

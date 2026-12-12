@@ -6,6 +6,7 @@
 
 #include "stereo_seq/alternate_eyes.hpp"
 #include "stereo_seq/stereo_taa.hpp"
+#include "vkcore/dlss_events.hpp"
 #include "vkcore/dlss_menu_hooks.hpp"
 #include "vkcore/edge_margin_setting.hpp"
 #include "vkcore/exposure_hooks.hpp"
@@ -44,7 +45,7 @@ std::atomic<std::uint64_t> g_taaResets{0};
 TaaCounters g_lastTaa;
 ExposureCounters g_lastExposure;
 
-void writeTaaEye(std::byte* renderView, Eye eye, std::uint64_t gameFrame, bool newShot) {
+void writeTaaEye(std::byte* renderView, Eye eye, std::uint64_t gameFrame, bool newShot, float unitsPerMetre) {
     if (eye == Eye::Left) {
         taaOnStereoTick(); // the first stereo tick switches per-eye TAA on, or fails closed
         ssdoOnStereoTick();
@@ -73,6 +74,10 @@ void writeTaaEye(std::byte* renderView, Eye eye, std::uint64_t gameFrame, bool n
         renderView[stereo_view_fields::kDisableTssaaNextFewFrames] = std::byte{1};
         noteNgxReset(eye, gameFrame); // DLSS does not read the flag: this render's evaluation resets
         ++g_taaResets;
+    }
+    // A jump of the view (a snap turn, a recenter, a teleport): DLSS's history only (dlss_events.hpp).
+    if (dlss_events::onEye(renderView, eye, gameFrame, unitsPerMetre, reset || newShot)) {
+        noteNgxReset(eye, gameFrame);
     }
 }
 
@@ -235,7 +240,7 @@ void XrPresenter::Impl::onSeqEyeView(std::byte* renderView) {
     setFlag(plan.discontinuousViewPosition, stereo_view_fields::kDiscontinuousViewPosition);
     // A cutscene with its arms hidden keeps the game's own model FOV scale (controllers::cutsceneArmsHidden).
     setFlag(plan.inhibitModelFovScale && !record.cutsceneArms, stereo_view_fields::kInhibitModelFovScale);
-    writeTaaEye(renderView, eye, record.seq, record.historyReset);
+    writeTaaEye(renderView, eye, record.seq, record.historyReset, settings.unitsPerMetre);
     seqMarkEyeView(eye, record.seq);
     ++stereoStats.eyeViews[index];
     if (stereoStats.loggedEyes.fetch_add(1) < 6) {

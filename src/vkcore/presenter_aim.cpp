@@ -239,7 +239,8 @@ XrPresenter::Impl::aimWithHead(std::byte* player, const xr_math::IdViewAxis& gam
     if (!xr_math::plausible(head)) {
         return std::nullopt;
     }
-    xr_math::HeadAimStep step = xr_math::headAimStep(aimState, game, current.yaw, head, rewrote);
+    xr_math::HeadAimStep step =
+        xr_math::headAimStep(aimState, game, current.yaw, head, rewrote, controllers::gameSetsView());
     // After a glory kill shown steady or a pickup played on top of the head: the aim turns back to the view's
     // heading instead of the view to the aim (pickup_view.hpp; a stick turn in that window is overridden).
     const double now = qpcSeconds(qpcNow());

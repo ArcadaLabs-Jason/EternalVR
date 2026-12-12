@@ -17,6 +17,7 @@ using evr::input::ForcedAngleGate;
 using evr::input::ForcedAngleSignals;
 using evr::input::ForcedReason;
 using evr::input::forcedReasonName;
+using evr::input::gameSetsViewAngles;
 using evr::input::kInhibitViewMask;
 using evr::input::SavedCvarValue;
 using evr::input::yieldsAimOnly;
@@ -274,6 +275,21 @@ TEST_CASE("the wheel's bits without the wheel held yield everything") {
     CHECK(gate.update(s));
     CHECK(gate.reason() == ForcedReason::Inhibit);
     CHECK_FALSE(yieldsAimOnly(gate.reason()));
+}
+
+TEST_CASE("the game sets the view angles itself under a forced call only, not in the settling after it") {
+    CHECK(gameSetsViewAngles(ForcedReason::SetViewAngles));
+    for (const ForcedReason r :
+         {ForcedReason::None, ForcedReason::Inhibit, ForcedReason::Cutscene, ForcedReason::CameraAnimation,
+          ForcedReason::WallClimb, ForcedReason::WeaponWheel, ForcedReason::Settling}) {
+        CHECK_FALSE(gameSetsViewAngles(r));
+    }
+    ForcedAngleGate gate(2);
+    CHECK(gate.update(forcedCall()));
+    CHECK(gameSetsViewAngles(gate.reason()));
+    CHECK(gate.update(quiet())); // the resume delay: still yielding, but the game sets nothing now
+    CHECK(gate.reason() == ForcedReason::Settling);
+    CHECK_FALSE(gameSetsViewAngles(gate.reason()));
 }
 
 TEST_CASE("a forced view settling when the wheel opens still settles after it") {

@@ -29,6 +29,12 @@
 // groups, and an unequip), so R counts only on a bar button whose label is the wheel's reset
 // (HintShortcut::label, the text id the button holds); Y keeps its own job everywhere else.
 //
+// R in slot 2, X's place, is the settings' restore defaults (every settings tab's update adds it there, read
+// statically in build 25216728: 0x1090498 and six more) and the save slots' delete (0x10A7EB2, 0x10BE8B1);
+// both are hold buttons (the game acts only on a held key; delete then asks to confirm). R counts there only
+// on a bar button with one of those two labels, so X sends R on those screens and the bar names X
+// (hintHoldShortcut).
+//
 // Pure; the presenter runs it once per XR frame, before the router.
 
 #include <array>
@@ -55,12 +61,17 @@ struct HintShortcut {
 // The custom weapon wheel screen's reset to default, the one R in slot 3 that is sent (its update, 0xFB2080
 // in build 25216728, adds it with this label).
 inline constexpr std::string_view kWheelResetLabel = "#str_cmd_weapon_wheel_reset";
+// The settings' restore defaults and the save slots' delete, R in slot 2.
+inline constexpr std::string_view kRestoreDefaultsLabel = "#str_code_settings_restore_defaults";
+inline constexpr std::string_view kDeleteSaveLabel = "#str_cmd_delete";
 
-inline constexpr std::array<HintShortcut, 4> kHintShortcuts{{
+inline constexpr std::array<HintShortcut, 6> kHintShortcuts{{
     {2, 0x21, 'F', HintButton::LeftPrimary, {}},
     {3, 0x2D, 'X', HintButton::LeftSecondary, {}},
     {3, 0x13, 'R', HintButton::LeftSecondary, kWheelResetLabel},
     {7, 0x14, 'T', HintButton::RightStickClick, {}},
+    {2, 0x13, 'R', HintButton::LeftPrimary, kRestoreDefaultsLabel},
+    {2, 0x13, 'R', HintButton::LeftPrimary, kDeleteSaveLabel},
 }};
 
 // The shortcut a bar button in `slot` on the game's key `gameKey` with the text id `label` is (an index into
@@ -79,11 +90,28 @@ struct HintKeysTuning {
     double minHold = 0.06;    // a key is held at least this long (as the router's)
 };
 
+// Every shortcut never shown (HintKeysInput::sinceShown's start).
+constexpr std::array<double, kHintShortcuts.size()> hintsNeverShown() {
+    std::array<double, kHintShortcuts.size()> never{};
+    for (double& v : never) {
+        v = -1.0;
+    }
+    return never;
+}
+
+// A hold button's key in the bar (the restore defaults and delete: a circle fills while the key is held) is
+// not a key token: the bar asks the game's raw key text for it (vkcore/prompt_command_bar.hpp), with the
+// key's number only. The shortcut that key is while its bar button showed within `shownFresh` seconds (the
+// one shown most recently), so the text can name its button; nothing for any other key.
+std::optional<std::size_t> hintHoldShortcut(std::int32_t gameKey,
+                                            const std::array<double, kHintShortcuts.size()>& sinceShown,
+                                            double shownFresh);
+
 struct HintKeysInput {
     double seconds = 0.0; // a steady clock
     // Per shortcut: seconds since a visible bar button showed it; negative: never, or the controller has no
     // name for its button (then it is neither named nor sent).
-    std::array<double, kHintShortcuts.size()> sinceShown{-1.0, -1.0, -1.0, -1.0};
+    std::array<double, kHintShortcuts.size()> sinceShown = hintsNeverShown();
     bool menuUp = false;                            // the router's menu is up, not a popup
     bool allowed = true;                            // the game may be touched (the multiplayer guard)
     std::array<bool, kHintShortcuts.size()> held{}; // each shortcut's button is held now

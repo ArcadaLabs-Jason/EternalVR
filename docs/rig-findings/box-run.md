@@ -426,7 +426,7 @@ reach the game (the held set as listed in every run's log; culling `0 -> 1`).
    logged (below).
 4. **M4.5 CI:** no job has started on GitHub since 2026-11-14 (the billing hold).
 
-Open beside them: which of `rs_enable` and `r_enableResolutionScale` the menu's Resolution Scaling Mode writes, and
-whether the layer should hold `com_adaptiveTickMaxHz` (T-047 says the cap is forced off; nothing in the game sets it
+Open beside them: whether the layer should hold `com_adaptiveTickMaxHz` (T-047 says the cap is forced off; nothing in the game sets it
 below the headset's rate, but a player's own `+com_adaptiveTickMaxHz` would stand, and the `game settings:` line now
-shows it).
+shows it). Which cvars the menu's Resolution Scaling Mode writes was settled on 2026-11-23 (`rs_enable` and
+`rs_forceResolution`, not `r_enableResolutionScale`; `engine-facts.md` section 7a).

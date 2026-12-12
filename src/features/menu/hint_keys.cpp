@@ -21,6 +21,20 @@ bool hintShortcutWantsLabel(std::int32_t slot, std::int32_t gameKey) {
     return false;
 }
 
+std::optional<std::size_t> hintHoldShortcut(std::int32_t gameKey,
+                                            const std::array<double, kHintShortcuts.size()>& sinceShown,
+                                            double shownFresh) {
+    std::optional<std::size_t> found;
+    for (std::size_t i = 0; i < kHintShortcuts.size(); ++i) {
+        const double since = sinceShown[i];
+        if (kHintShortcuts[i].gameKey == gameKey && since >= 0.0 && since < shownFresh &&
+            (!found || since < sinceShown[*found])) {
+            found = i;
+        }
+    }
+    return found;
+}
+
 double hintSinceShown(std::uint64_t now, std::uint64_t at) {
     if (at == 0) {
         return -1.0;

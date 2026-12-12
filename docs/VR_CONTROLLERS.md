@@ -1494,9 +1494,10 @@ have an A (`vkcore/prompt_hooks.cpp`, `features/input/button_labels.hpp`).
   with the pointer just below the button, the screen stayed). Offline, both calls resolve the same way in
   the Game Pass 1.0.56.0 image (returns 0x15A1415 and 0x15A220F; Steam 0x159F095 and 0x159FE8F); not run on
   Game Pass. The game's key matching (the bar's `KeyNumToString` calls) is left alone. Hint keys the
-  controllers have no button for (the settings' R restore defaults, F apply) keep the game's keys; the
-  Arsenal's and the custom weapon wheel screen's shortcuts are sent and named by the buttons in the pad's
-  places (`docs/VR_MENUS.md`, the hint bar's shortcuts).
+  controllers have no button for (the settings' F apply) keep the game's keys; the Arsenal's, the custom
+  weapon wheel screen's, the settings' restore defaults and the save slots' delete are sent and named by the
+  buttons in the pad's places (`docs/VR_MENUS.md`, the hint bar's shortcuts). The last two are hold buttons:
+  their R comes through these hold calls, which give the button's name while the bar shows that shortcut.
   A screen's own previous / next inside a tab, A and D, names the left and right sticks in short (LS,
   RS), since the sticks send A and D while such a screen is up (`docs/VR_MENUS.md`, Pages and tabs inside
   a tab): the mission-complete Rewards tab's page arrows ("A 1/2 D" reads "LS 1/2 RS"), whose two

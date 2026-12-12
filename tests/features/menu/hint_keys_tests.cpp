@@ -8,6 +8,7 @@
 #include <vector>
 
 using evr::menu::HintButton;
+using evr::menu::hintHoldShortcut;
 using evr::menu::HintKey;
 using evr::menu::HintKeys;
 using evr::menu::HintKeysInput;
@@ -15,8 +16,10 @@ using evr::menu::HintKeysOutput;
 using evr::menu::hintShortcut;
 using evr::menu::hintShortcutWantsLabel;
 using evr::menu::hintSinceShown;
+using evr::menu::kDeleteSaveLabel;
 using evr::menu::kHintShortcuts;
 using evr::menu::kKeyEscape;
+using evr::menu::kRestoreDefaultsLabel;
 using evr::menu::kWheelResetLabel;
 using evr::menu::MenuPauseHold;
 using evr::menu::MenuRouter;
@@ -26,17 +29,19 @@ using evr::menu::RouterOutput;
 
 namespace {
 
-constexpr std::size_t kF = 0; // the shortcuts' indices: F customize weapon (slot 2)
-constexpr std::size_t kX = 1; // X equip / unequip mod (slot 3)
-constexpr std::size_t kR = 2; // R the custom weapon wheel's reset to default (slot 3)
-constexpr std::size_t kT = 3; // T customize weapon wheel (slot 7)
+constexpr std::size_t kF = 0;       // the shortcuts' indices: F customize weapon (slot 2)
+constexpr std::size_t kX = 1;       // X equip / unequip mod (slot 3)
+constexpr std::size_t kR = 2;       // R the custom weapon wheel's reset to default (slot 3)
+constexpr std::size_t kT = 3;       // T customize weapon wheel (slot 7)
+constexpr std::size_t kRestore = 4; // R the settings' restore defaults (slot 2)
+constexpr std::size_t kDelete = 5;  // R the save slots' delete (slot 2)
 
 // The Dossier's Arsenal as the bar button hook saw it: its shortcuts (F, X and T) shown `since` seconds ago.
 HintKeysInput arsenal(double t, double since = 0.01) {
     HintKeysInput in;
     in.seconds = t;
     in.menuUp = true;
-    in.sinceShown = {since, since, -1.0, since};
+    in.sinceShown = {since, since, -1.0, since, -1.0, -1.0};
     return in;
 }
 
@@ -45,7 +50,17 @@ HintKeysInput wheelScreen(double t, double since = 0.01) {
     HintKeysInput in;
     in.seconds = t;
     in.menuUp = true;
-    in.sinceShown = {since, -1.0, since, -1.0};
+    in.sinceShown = {since, -1.0, since, -1.0, -1.0, -1.0};
+    return in;
+}
+
+// A settings tab (`shortcut` kRestore) or the save slots screen (kDelete): R in slot 2 shown `since` seconds
+// ago.
+HintKeysInput rInXPlace(double t, std::size_t shortcut, double since = 0.01) {
+    HintKeysInput in;
+    in.seconds = t;
+    in.menuUp = true;
+    in.sinceShown[shortcut] = since;
     return in;
 }
 
@@ -98,6 +113,62 @@ TEST_CASE("hint keys: the Arsenal's shortcuts by slot and key, in the pad's plac
     CHECK_FALSE(hintShortcut(0, 0x11E, "").has_value());
     CHECK_FALSE(hintShortcut(1, 0x01, "").has_value());
     CHECK_FALSE(hintShortcut(4, 0x21, "").has_value());
+}
+
+TEST_CASE("hint keys: R in X's place is the settings' restore defaults and the save slots' delete only") {
+    // Every settings tab's update adds restore defaults on 0x13 in slot 2 (0x1090498 and six more), the save
+    // slots' screens delete the same way (0x10A7EB2, 0x10BE8B1).
+    CHECK(hintShortcut(2, 0x13, kRestoreDefaultsLabel) == kRestore);
+    CHECK(hintShortcut(2, 0x13, kDeleteSaveLabel) == kDelete);
+    CHECK(hintShortcutWantsLabel(2, 0x13));
+    // Another label, or one that could not be read: not sent.
+    CHECK_FALSE(hintShortcut(2, 0x13, kWheelResetLabel).has_value());
+    CHECK_FALSE(hintShortcut(2, 0x13, "").has_value());
+    // F in slot 2 stays the Arsenal's, whatever its label; R in slot 3 stays the wheel's.
+    CHECK(hintShortcut(2, 0x21, kRestoreDefaultsLabel) == kF);
+    CHECK_FALSE(hintShortcut(3, 0x13, kRestoreDefaultsLabel).has_value());
+    for (const std::size_t r : {kRestore, kDelete}) {
+        CHECK(kHintShortcuts[r].virtualKey == 'R');
+        CHECK(kHintShortcuts[r].button == HintButton::LeftPrimary);
+    }
+}
+
+TEST_CASE("hint keys: a hold button's raw key text names the button while its shortcut shows") {
+    // The settings' restore defaults is a hold button: the bar asks for R's raw text with the key alone.
+    CHECK(hintHoldShortcut(0x13, rInXPlace(0.0, kRestore).sinceShown, 0.25) == kRestore);
+    CHECK(hintHoldShortcut(0x13, rInXPlace(0.0, kDelete).sinceShown, 0.25) == kDelete);
+    // The wheel screen's R (slot 3) when it is the one shown; the most recent of two on the same key.
+    CHECK(hintHoldShortcut(0x13, wheelScreen(0.0).sinceShown, 0.25) == kR);
+    HintKeysInput both = rInXPlace(0.0, kRestore, 0.1);
+    both.sinceShown[kR] = 0.02;
+    CHECK(hintHoldShortcut(0x13, both.sinceShown, 0.25) == kR);
+    // Stale, never shown, or another key: the game's text.
+    CHECK_FALSE(hintHoldShortcut(0x13, rInXPlace(0.0, kRestore, 0.3).sinceShown, 0.25).has_value());
+    CHECK_FALSE(hintHoldShortcut(0x13, HintKeysInput{}.sinceShown, 0.25).has_value());
+    CHECK_FALSE(hintHoldShortcut(0x1C, rInXPlace(0.0, kRestore).sinceShown, 0.25).has_value());
+    CHECK(hintHoldShortcut(0x21, arsenal(0.0).sinceShown, 0.25) == kF);
+}
+
+TEST_CASE("hint keys: on a settings tab X restores the defaults, on the save slots it deletes") {
+    for (const std::size_t r : {kRestore, kDelete}) {
+        HintKeys keys;
+        HintKeysOutput out = keys.update(rInXPlace(0.0, r));
+        CHECK(out.taken[r]);
+        CHECK_FALSE(out.taken[kF]);
+        // X (the left primary) sends R, held at least the minimum, then up.
+        HintKeysInput x = rInXPlace(0.1, r);
+        x.held[kF] = true;
+        x.held[r] = true;
+        out = keys.update(x);
+        CHECK(count(out.keys, 'R', true) == 1);
+        CHECK(count(out.keys, 'F', true) == 0);
+        out = keys.update(rInXPlace(0.2, r));
+        CHECK(count(out.keys, 'R', false) == 1);
+        // The bar gone (back to the pause menu): X is the router's again.
+        out = keys.update(holding(rInXPlace(0.6, r, 0.5), r));
+        CHECK(out.keys.empty());
+        CHECK_FALSE(out.taken[r]);
+    }
 }
 
 TEST_CASE(

@@ -3,6 +3,7 @@
 #include "vkcore/room_scale.hpp"
 
 #include "game/eternal/player_dimensions.hpp"
+#include "vkcore/dlss_events.hpp"
 #include "vkcore/log.hpp"
 
 #include <windows.h>
@@ -184,6 +185,7 @@ void RoomScale::anchorOn(
     head.position.y += lift;
     const std::optional<float> raw = lifted(in.headAboveFloor, lift);
     anchor_ = roomscale::recenter(anchor_, head, kind);
+    dlss_events::noteAnchor(why); // names the DLSS reset the view's jump causes
     // Every kind starts the clearance, the seated-walk wait and the seat's distance over (Full and
     // YawAndOrigin put the origin over the head, Height follows a posture change), so room shifts from before
     // the re-anchor never count toward walking while seated.

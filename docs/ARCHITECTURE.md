@@ -956,8 +956,9 @@ Layered injection (R13):
   convergence aim need a safe collision trace. Finding it is an RE item in M1 (R10 section 7 items 3
   and 4, open question 6).
 - **Audio listener.** The Wwise listener takes the rendered head position (clamped, collision-valid) and
-  the headset orientation, set just before the engine's listener update and restored after, so gameplay
-  code never sees it (R10 section 5). Scheduled early (M5) because it is small and noticeable.
+  the headset orientation (R10 section 5). No hook of its own is needed: the engine's listener update reads
+  the frame's render view after the camera hook has written the head into it, so the listener follows the
+  head in Stereo and Mono (measured, `docs/rig-findings/audio-listener.md`).
 
 ## 10. Camera, game state and comfort (`engine/eternal`, `features/comfort`)
 
@@ -1033,8 +1034,10 @@ documentation say so.
     OptiScaler **[rig: M9]**. An AMD tester confirms the DLSS option appears under the gate patch.
   - Fallback, if the rig proxy test or the AMD tester check fails: the game's native TAA on AMD in v1.
     Our own NGX shim (R07 section 4.3, option C1) is v1.1.
-- History is reset for both eyes on level load, cuts, glory-kill snaps, teleports, snap turns, recenter
-  and menus (`r_dlssForceReset`).
+- History is reset for both eyes together: after missed ticks (a loading screen, mono frames), on a stereo
+  cutscene's cut, on the engine's own `Reset` (`r_dlssForceReset`, which the engine raises when the pause menu
+  closes), and, by the layer, on a turn of the view over 12 degrees in one game frame (a snap turn, a recenter,
+  a head pose found again, a teleport with a new heading); a move alone needs none (`docs/rig-findings/dlss-resets.md`).
 - Motion vectors are per eye and include head motion. Jitter is applied without clobbering the
   off-axis terms.
 - **Backends:**

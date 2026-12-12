@@ -80,7 +80,10 @@ constexpr std::string_view kAllowedCommands[] = {
     // Ray tracing off for a mono reference run, where the layer does not hold it at run time and the
     // profile's
     // value wins over the command line (docs/rig-findings/perf-targets.md).
-    "r_useRayTracing"};
+    "r_useRayTracing",
+    // The Video menu's Resolution Scaling Mode written in play as the menu writes it (engine-facts.md
+    // section 7a; tools/rig/qa/qa-scenarios-sweep.ps1, res-scaling).
+    "rs_enable", "rs_forceResolution"};
 
 char lower(char c) {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;

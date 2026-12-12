@@ -169,6 +169,9 @@ game::GameActionSet heldActions();
 // glory kill, the Meathook pull, a melee lunge, a scripted camera; forced_angles.hpp). False while the
 // controllers are off.
 bool forcedView();
+// Any thread: whether the game sets the view angles itself this game frame (forcedView() for a forced call,
+// not its settling; input::gameSetsViewAngles).
+bool gameSetsView();
 
 // Any thread: whether the weapon wheel is up with only its own inhibit bits, so only the aim yields and
 // forcedView() is false (forced_angles.hpp). The game skips its view update meanwhile.

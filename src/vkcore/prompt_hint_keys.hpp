@@ -37,6 +37,11 @@ void installHintKeyHooks(const GameImage& image,
 // cleared in `in` while taken. Logs each shortcut's showing and going, the first 20 lines.
 void updateHintKeys(menu::RouterInput& in);
 
+// The game's raw key text for a hold button in a hint bar (the KeyNameText detour, prompt_hooks.cpp): the
+// name of the button that sends `keyNum` while a shortcut on that key shows (menu::hintHoldShortcut), else
+// nullptr (the game's text). The text lives in the published label set, which is never freed.
+const char* hintKeysHoldText(int keyNum);
+
 // Every key down goes up (the XR frames stop, VR ends).
 void releaseHintKeys();
 

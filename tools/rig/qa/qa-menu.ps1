@@ -241,10 +241,16 @@ for ($i = 0; $i -lt $rows.Count; $i++) {
 # comes from a slot's menu, and the map load must be the one asked for. A slot click the game did not take leaves the
 # save slots up, where Mission Select's point is slot 2's row and Continue Game's is slot 1's: those steps click once,
 # so such a slip opens that slot's menu and fails there, never a second click into the wrong slot's save.
+#
+# MenuMission 'steps': the title and Campaign as above, then the scenario's own MenuSteps scriptblock from the save
+# slots screen (screen 13), which returns 'ok' once its map loaded or 'fail' (a New Game, qa-scenarios-sweep.ps1).
 function Invoke-QaMenuMission($Ctx, $Scenario) {
     if ($Scenario.Pad) { return Invoke-QaMenuMissionPad $Ctx $Scenario }
     $slot = if ($Scenario.MenuSlot) { [int]$Scenario.MenuSlot } else { 1 }
-    if ($Scenario.MenuMission -eq 'continue') {
+    $custom = $Scenario.MenuMission -eq 'steps'
+    if ($custom) {
+        $target = @{ Map = 'steps' }
+    } elseif ($Scenario.MenuMission -eq 'continue') {
         $target = @{ Name = 'continue game'; X = $script:QaMenuRowX; Y = $script:QaMenuRowY; Map = $Scenario.MenuMap; From = 13; Tries = 1 }
     } else {
         $m = $script:QaMenuMissions[$Scenario.MenuMission]
@@ -256,9 +262,11 @@ function Invoke-QaMenuMission($Ctx, $Scenario) {
     }
     $path = @($script:QaMenuPath | ForEach-Object { $_.Clone() })
     if ($script:QaMenuTitleTimeout -gt 0) { $path[0].Timeout = $script:QaMenuTitleTimeout; $path[0].Tries = 1 }
-    $path += @{ Name = "game slot $slot"; X = $script:QaMenuRowX; Y = $script:QaMenuRowY + $script:QaMenuRowStep * ($slot - 1); From = 13
-                Until = 'menu: button down'; Timeout = 3; Tries = 1; Settle = 1 }
-    if ($Scenario.MenuMission -ne 'continue') {
+    if (-not $custom) {
+        $path += @{ Name = "game slot $slot"; X = $script:QaMenuRowX; Y = $script:QaMenuRowY + $script:QaMenuRowStep * ($slot - 1); From = 13
+                    Until = 'menu: button down'; Timeout = 3; Tries = 1; Settle = 1 }
+    }
+    if (-not $custom -and $Scenario.MenuMission -ne 'continue') {
         $path += @{ Name = 'mission select'; X = $script:QaMenuRowX + 8; Y = $script:QaMenuRowY + $script:QaMenuRowStep; From = 13
                     Until = 'mp guard: main menu screen 14 '; Timeout = 8; Tries = 1; Settle = 0.5 }
     }
@@ -285,7 +293,9 @@ function Invoke-QaMenuMission($Ctx, $Scenario) {
         }
         break
     }
-    if ($result -eq 'ok') {
+    if ($result -eq 'ok' -and $custom) {
+        $result = & $Scenario.MenuSteps $Ctx
+    } elseif ($result -eq 'ok') {
         $step = @{ Name = $target.Name; X = $target.X; Y = $target.Y; From = $target.From; Until = "mp guard: map load '([^']+)'"; Timeout = 15; Tries = $target.Tries }
         $r = Invoke-QaMenuStep $Ctx $step -Quiet
         if (-not $r.Ok) {

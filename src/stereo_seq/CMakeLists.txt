@@ -39,4 +39,5 @@ evr_add_module(evr_stereo_seq
         ssr_noise.cpp
         stack_budget.cpp
         stereo_taa.cpp
+        view_jump.cpp
         world_gui.cpp)

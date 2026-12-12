@@ -293,6 +293,10 @@ them is worse for you than described here.
 - **Fog and light shafts** can differ a little between the eyes in a few places (a hallway in the second
   mission, for example).
 - **HDR output is off** during VR sessions.
+- **Resolution Scaling Mode "Dynamic"** in the game's Video settings does nothing in Stereo with the default Anti-aliasing (TAA): the mod keeps
+  dynamic resolution off there, because it would give the two eyes pictures of different sizes. "Static"
+  works in Stereo (its scale lowers the render; checked on my test PC by setting the same values from the console), and in Mono your choice is left as
+  it is. For a lighter load in Stereo, use Static or lower Resolution on the launcher's Play tab.
 - **Squares on the HUD when you get hit.** In 0.1.46 and 0.1.47 hard hits (most of all in The Ancient
   Gods) and low health could leave blocky edges and orange boxes around the HUD's health and ammo panels.
   They came from the mod's filter that takes the game's red damage tint off the floating HUD panel. 0.1.48
@@ -363,7 +367,8 @@ them is worse for you than described here.
     turn into a slideshow, which is hard on comfort. Set the game's Texture Pool Size one step lower before
     you try it.
   - **After 31 resolution changes in one session** (the game's resolution or resolution scale, or ray
-    tracing turned on or off), both eyes show the same image, without depth, until the next start.
+    tracing turned on or off), the next one leaves both eyes showing the same image, without depth, until
+    the next start (on my test PC: 31 changes of ray tracing were fine, the 32nd did it).
   - **Stutter and eyes out of step.** Now and then the headset shows the same picture twice. Both eyes
     normally show the same game frame, but right after a load, or when no new pair of eye images comes for a
     few frames, the headset can briefly show eyes from different frames.
@@ -608,10 +613,12 @@ them is worse for you than described here.
 
 - The menu panel is flat. It stays where it appeared until you look away from it for a second, then it
   comes back in front of you.
-- In the short pause menu of the very first mission (Load Checkpoint, Exit), neither B nor the Menu
-  button closes it; the game does the same with Escape when played flat. When I saw it, it was right after starting a New Game. The
-  full pause menu there (Resume at the top) closes with B as anywhere else (checked on my test PC in this
-  version, with and without the intro played).
+- The short menu with only Load Checkpoint and Exit, low on the left over a grey picture, is the game's
+  death screen, not a pause menu. B and the Menu button don't close it, just as Escape doesn't in the flat
+  game: point at Load Checkpoint and pull the trigger to go back to your last checkpoint. On my test PC,
+  after a New Game the first demons killed the Slayer standing still, the screen showed in both eyes,
+  and Load Checkpoint worked. The pause menu (Resume at the top) closes with B as anywhere else. Not tried
+  in a headset yet.
 - A prompt that comes up right after a cutscene or a load ("[A] TO DISMISS") sometimes could not be
   closed from the controllers in earlier versions. A, X and the jump button now send the Space it waits
   for there; this has not been tried in a headset yet (on my test PC the chainsaw's tutorial after its first
@@ -619,9 +626,12 @@ them is worse for you than described here.
   to the front on your desktop (click its title bar or its taskbar button, or Alt+Tab to it) and press
   Space on the keyboard, then click **Export report...** after the session: the log now says which window
   was in front when the prompt came up.
-- A few screens still name a keyboard key instead of a controller button: the settings' restore defaults
-  (R), and on Vive wands the tips about swapping the weapon mod (F), since a wand has no button for it.
-  The custom weapon wheel screen now names Y for its reset to default, and Y does it. On Vive wands the
+- A few screens still name a keyboard key instead of a controller button: on Vive wands the tips about
+  swapping the weapon mod (F), since a wand has no button for it. The settings' restore defaults and the
+  save slots' delete used to name R, which no controller button sent; they now name X, and holding X does
+  them as holding R did (a short press does nothing, and delete still asks you to confirm). Checked on my
+  test PC (Steam and Game Pass versions), not in a headset yet. The custom weapon wheel screen now names Y for its reset to default, and Y
+  does it. On Vive wands the
   Arsenal's customize weapon and equip mod now name the left trackpad click and the left Menu button,
   which do them (checked on my test PC with the wand's layout, not with real wands yet). The wall-climbing
   tutorial names your move stick (Left Stick Up, Left Stick Left and so on) instead of W, A, S and D.
@@ -639,7 +649,9 @@ them is worse for you than described here.
   walks in classic DOOM, the right stick turns, the right trigger fires, A selects (its prompts still name the
   keyboard: the stick is the arrow keys, A is Enter), and the Menu button closes it as before. In classic DOOM
   the Menu button opens classic DOOM's own menu; its Quit Game takes you back to the file list, and the Menu
-  button closes the computer from there. Checked on my test PC (DOOM, Steam version), not in a headset yet. To
+  button closes the computer from there. Checked on my test PC (DOOM, Steam version; on the Game Pass version
+  the file list, opening and closing, but not classic DOOM itself, which wasn't unlocked on that account), not
+  in a headset yet. To
   open it, aim your weapon hand well down at it: it sits low, and a hand pointed ahead just punches.
 - **The Fortress of Doom's outside and a black canister**: in a headset session in October some outside
   surfaces looked wrongly shaded, popping in with the angle, and a canister looked black. On my test PC I went

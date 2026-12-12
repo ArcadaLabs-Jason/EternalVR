@@ -5,6 +5,7 @@
 #include "stereo_seq/ngx_eye.hpp"
 #include "stereo_seq/ngx_twin_retry.hpp"
 #include "stereo_seq/stereo_taa.hpp"
+#include "vkcore/dlss_events.hpp"
 #include "vkcore/game_text.hpp"
 #include "vkcore/hook_guard.hpp"
 #include "vkcore/log.hpp"
@@ -257,6 +258,7 @@ int evaluate(void* commandBuffer, const void* feature, const void* parameters, v
 struct EvaluatePlan {
     const void* feature = nullptr;
     bool reset = false;
+    std::optional<stereo_seq::RenderTag> tag; // for the test log
 };
 
 EvaluatePlan planEvaluate(void* commandBuffer, const void* handle, const void* parameters) {
@@ -268,7 +270,7 @@ EvaluatePlan planEvaluate(void* commandBuffer, const void* handle, const void* p
         if (reset) {
             ++g_counters.leftResets;
         }
-        return {handle, reset};
+        return {handle, reset, tag};
     }
     std::uintptr_t twin = 0;
     bool reset = false;
@@ -290,13 +292,13 @@ EvaluatePlan planEvaluate(void* commandBuffer, const void* handle, const void* p
     reset = takeReset(*tag) || reset;
     if (!twin) {
         ++g_counters.evaluatesNoTwin;
-        return {handle, false};
+        return {handle, false, tag};
     }
     ++g_counters.evaluates[1];
     if (reset) {
         ++g_counters.twinResets;
     }
-    return {reinterpret_cast<const void*>(twin), reset};
+    return {reinterpret_cast<const void*>(twin), reset, tag};
 }
 
 // The twin's bookkeeping and its log lines allocate: without them this evaluation is the game's own.
@@ -308,6 +310,15 @@ int evaluateHook(void* commandBuffer, const void* handle, const void* parameters
     }
     EvaluatePlan plan{handle, false};
     g_evaluateGuard.run([&] { plan = planEvaluate(commandBuffer, handle, parameters); });
+    if (dlss_events::evaluationsLogged()) { // ETERNALVR_TEST_DLSS_EVENTS=log: the game's own "Reset" too
+        int gameReset = 0;
+        if (g_getInt(const_cast<void*>(parameters), kResetParameter, &gameReset) != kNgxSuccess) {
+            gameReset = -1;
+        }
+        dlss_events::noteEvaluation(plan.tag ? plan.tag->eye : stereo_seq::Eye::Mono,
+                                    plan.tag ? plan.tag->tick : 0, plan.feature != handle, gameReset,
+                                    plan.reset);
+    }
     return evaluate(commandBuffer, plan.feature, parameters, callback, plan.reset);
 }
 

@@ -105,6 +105,16 @@ TEST_CASE("debug script: a mono reference run's ray tracing off passes the allow
     CHECK(script.steps[0].commands[2] == "r_useRayTracing 0");
 }
 
+TEST_CASE("debug script: the Resolution Scaling Mode's cvars pass the allow-list") {
+    const auto script = parseDebugScript(
+        "20:rs_enable 0;rs_forceResolution 0.5|45:rs_forceResolution 0;rs_enable 1|70:rs_enable 0");
+    CHECK(script.error.empty());
+    CHECK(script.refused.empty());
+    REQUIRE(script.steps.size() == 3);
+    CHECK(script.steps[0].commands[1] == "rs_forceResolution 0.5");
+    CHECK(script.steps[1].commands[1] == "rs_enable 1");
+}
+
 TEST_CASE("debug script: the glory kill scenarios' stagger cvars and demon teleports pass the allow-list") {
     const auto script =
         parseDebugScript("3:god;g_setting_tutorials 0;ai_alwaysStagger 1;ai_sync_onlyDieFromGK 1|"
