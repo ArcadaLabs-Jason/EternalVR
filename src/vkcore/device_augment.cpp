@@ -2,11 +2,13 @@
 
 #include "vkcore/log.hpp"
 #include "vkcore/status_file.hpp"
+#include "vkcore/virtual_swapchain.hpp"
 #include "vkcore/vrs_khr.hpp"
 #include "vkcore/vrs_nv.hpp"
 #include "vkcore/window_cap.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 
@@ -27,6 +29,52 @@ void logDriver(InstanceData& inst, VkPhysicalDevice physicalDevice, bool driverP
     EVR_LOG("  GPU vendor 0x%04x device 0x%04x, driver version 0x%08x, driver '%s' '%s'",
             props.properties.vendorID, props.properties.deviceID, props.properties.driverVersion,
             driverProperties ? driver.driverName : "?", driverProperties ? driver.driverInfo : "?");
+}
+
+void planAuxQueue(DeviceAugment& plan,
+                  InstanceData& inst,
+                  VkPhysicalDevice physicalDevice,
+                  const VkDeviceCreateInfo& info) {
+    if (!virtual_swapchain::enabled() || info.queueCreateInfoCount == 0 || !info.pQueueCreateInfos) {
+        return;
+    }
+    std::uint32_t familyCount = 0;
+    inst.vk.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount, nullptr);
+    if (familyCount == 0) {
+        return;
+    }
+    std::vector<VkQueueFamilyProperties> families(familyCount);
+    inst.vk.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount, families.data());
+
+    plan.queueInfos.assign(info.pQueueCreateInfos, info.pQueueCreateInfos + info.queueCreateInfoCount);
+    plan.queuePriorities.resize(plan.queueInfos.size());
+    std::size_t bestIdx = SIZE_MAX;
+    for (std::size_t i = 0; i < plan.queueInfos.size(); ++i) {
+        auto& qci = plan.queueInfos[i];
+        plan.queuePriorities[i].assign(qci.pQueuePriorities, qci.pQueuePriorities + qci.queueCount);
+        qci.pQueuePriorities = plan.queuePriorities[i].data();
+        if (qci.queueFamilyIndex < families.size() &&
+            qci.queueCount < families[qci.queueFamilyIndex].queueCount) {
+            const VkQueueFlags flags = families[qci.queueFamilyIndex].queueFlags;
+            const bool isComputeOnly = (flags & VK_QUEUE_COMPUTE_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT);
+            if (bestIdx == SIZE_MAX || isComputeOnly) {
+                bestIdx = i;
+            }
+        }
+    }
+    if (bestIdx == SIZE_MAX) {
+        return;
+    }
+    plan.auxQueueFamily = plan.queueInfos[bestIdx].queueFamilyIndex;
+    plan.auxQueueIndex = plan.queueInfos[bestIdx].queueCount;
+    plan.queuePriorities[bestIdx].push_back(0.5f);
+    plan.queueInfos[bestIdx].queueCount = static_cast<std::uint32_t>(plan.queuePriorities[bestIdx].size());
+    for (std::size_t i = 0; i < plan.queueInfos.size(); ++i) {
+        plan.queueInfos[i].pQueuePriorities = plan.queuePriorities[i].data();
+    }
+    plan.auxQueueAdded = true;
+    EVR_LOG("  reserving 1 private auxiliary queue on family %u index %u (virtual swapchain)",
+            plan.auxQueueFamily, plan.auxQueueIndex);
 }
 
 } // namespace
@@ -103,6 +151,7 @@ void planDeviceAugment(DeviceAugment& plan,
     if (!plan.shadingRate) {
         plan.shadingRateKhr = vrs_khr::planDevice(inst, physicalDevice, info, plan.extensions);
     }
+    planAuxQueue(plan, inst, physicalDevice, info);
     logDriver(inst, physicalDevice, supported(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME));
 
     // Optional: the window's presents (Route S). Leaves the interop plan as it is when unavailable.
@@ -164,6 +213,14 @@ void DeviceAugment::dropRelease() {
     extensions.erase(std::remove_if(extensions.begin(), extensions.end(),
                                     [this](const char* e) { return std::strcmp(e, maintenance1) == 0; }),
                      extensions.end());
+}
+
+void DeviceAugment::dropAuxQueue() {
+    auxQueueAdded = false;
+    auxQueueFamily = UINT32_MAX;
+    auxQueueIndex = 0;
+    queueInfos.clear();
+    queuePriorities.clear();
 }
 
 } // namespace evr::vkcore

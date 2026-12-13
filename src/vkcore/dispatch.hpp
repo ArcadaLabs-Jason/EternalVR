@@ -45,6 +45,11 @@ class XrPresenter;
     X(GetSwapchainImagesKHR)                                                                                 \
     X(QueuePresentKHR)                                                                                       \
     X(AcquireNextImageKHR)                                                                                   \
+    X(AcquireNextImage2KHR)                                                                                  \
+    X(CreateFence)                                                                                           \
+    X(DestroyFence)                                                                                          \
+    X(WaitForFences)                                                                                         \
+    X(ResetFences)                                                                                           \
     X(QueueSubmit)                                                                                           \
     X(DeviceWaitIdle)                                                                                        \
     X(CreateSemaphore)                                                                                       \
@@ -126,6 +131,10 @@ struct DeviceData {
     std::mutex queueMutex;
     std::unordered_map<VkQueue, std::uint32_t> queueFamilies;
     std::vector<VkQueueFlags> queueFamilyFlags;
+    // Private queue reserved in vkCreateDevice for virtual swapchain acquire signaling.
+    VkQueue auxQueue = VK_NULL_HANDLE;
+    std::uint32_t auxQueueFamily = UINT32_MAX;
+    std::mutex auxQueueMutex;
     // VK_KHR_swapchain_maintenance1 is on: presents the game's window does not need are handed back.
     PFN_vkReleaseSwapchainImagesKHR releaseSwapchainImages = nullptr;
 

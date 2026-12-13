@@ -46,6 +46,9 @@ void adjustCapabilities(VkSurfaceKHR surface, VkSurfaceCapabilitiesKHR& caps);
 // vkCreateSwapchainKHR: a game surface's swapchain at the render size gets present scaling (`scaling`,
 // chained in front of `info.pNext`). True when it did.
 bool addPresentScaling(VkSwapchainCreateInfoKHR& info, VkSwapchainPresentScalingCreateInfoKHR& scaling);
+// True when a virtual offscreen swapchain should handle this create at full render size instead of
+// native present scaling. `stretchMirror` is true for crop or fill mirror layouts.
+bool wantsVirtualSwapchain(const VkSwapchainCreateInfoKHR& info, bool& stretchMirror);
 // A failed create with present scaling turns the render size off (the game's next create is at its window's
 // size). A swapchain on the game's surface made without it (before the size was known) is remembered, and so
 // is such a create until it returns: while either exists and no swapchain with present scaling does, a size
