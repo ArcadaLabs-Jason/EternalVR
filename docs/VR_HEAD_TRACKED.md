@@ -300,6 +300,18 @@ yet).
   while it is not really in the foreground. The window is recorded from the game's
   `vkCreateWin32SurfaceKHR`.
 
+**Screen particles** (docs/rig-findings/gk-streaks.md). The game draws some effects as particles a hand's breadth
+in front of the player's eye (`pm_screenParticleOffset`, 0.095 m), along the player's own view and sized for the
+flat screen's FOV: the red-orange streaks after a glory kill in The Ancient Gods' first map, the DLC's screen
+damage. In the headset they showed as a box with hard edges (the flat frustum inside the wider eye), following
+the weapon hand under hand aim, and about 37 degrees apart between the eyes (no depth to join). In every
+head-tracked view (mono and stereo, not cinema) ALL screen particles are hidden, whatever starts them, with the
+game's own hide instead of their update (`vkcore/screen_particle_hooks.hpp`): the glory kill streaks, the damage
+feedback drawn this way (the DLC's electrical damage, measured on the test PC) and any powerup or Berserk-style
+effect drawn as a screen particle (not looked at yet). A summary line counts them (`screen-particles: since the
+last report: ...`). The hooks are found by a signature that must match once in the game's code and by checks of
+the three calls' targets; there is no check of the game's build ID.
+
 ## Settings (environment)
 
 | Variable | Default | Effect |
@@ -317,6 +329,7 @@ yet).
 | `ETERNALVR_CAMERA_ANIMATIONS` | 0 | 1 plays a hands animation's camera rotation (5 degrees or more) on top of the head-tracked view |
 | `ETERNALVR_CAMERA_ANIM_MIN` | 5 | degrees (0.5 to 45): where the camera animation ramp starts (full at twice), for rig tests |
 | `ETERNALVR_GLORY_KILLS` | follow | how glory kills are shown: `follow`, `steady`, `fade` or `screen` (Glory kills, above) |
+| `ETERNALVR_SCREEN_PARTICLES` | hidden | `game` draws the game's screen particles as it places them (in front of its flat view; Screen particles, above), for rig comparisons |
 | `ETERNALVR_PICKUP_CAMERA` | still | how a pickup animation's camera is shown: `still` (the head replaces its rotation) or `play` (its motion on top of the head; Pickup cameras, above) |
 | `ETERNALVR_TEST_CAMERA_TRACE` | unset | `1`: every game view of a forced view and the 120 after it logs the game's camera, the player's view angles, the view written and the game's eye (`camera: trace N: ...`, at most 4000 lines), for rig measurements; also every game view of a pickup's sync and of a menu once head aim is on (`camera: sync trace N: ...`, at most 4000 lines of their own), and each line ends with the body yaw, the head's angles, the yaw the game's aim holds (`held`) and the menu and sync flags; `all`: every head-tracked game view besides (as `sync trace` lines, at most 40000), for a menu the layer does not see |
 | `ETERNALVR_TEST_GLORY` | unset | `start,duration` (seconds on the `ETERNALVR_DEBUG_COMMANDS` clock): a glory kill is taken to run then, whatever the game does, to check each option on the rig without a staggered demon |

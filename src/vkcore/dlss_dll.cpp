@@ -6,6 +6,7 @@
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
 #include "vkcore/mp_guard.hpp"
+#include "vkcore/ngx_passthru.hpp"
 #include "vkcore/taa_hooks.hpp"
 #include "vkcore/view_slots.hpp"
 
@@ -245,6 +246,7 @@ int initHook(unsigned long long appId,
              void* device,
              const FeatureCommonInfo* info,
              int version) {
+    const ngx_passthru::Scope scope(ngx_passthru::Call::Init); // ETERNALVR_TEST_NGX_PASSTHRU only
     if (!mp_guard::allowsGameTouch()) {
         // After a multiplayer guard trip NGX starts as the game asks, with the game's own DLL.
         return g_init(appId, dataPath, instance, physicalDevice, device, info, version);
@@ -338,6 +340,7 @@ void setIntHook(void* parameters, const char* name, int value) {
 }
 
 int createHook(void* commandBuffer, int feature, void* parameters, void** handle) {
+    const ngx_passthru::Scope scope(ngx_passthru::Call::Create); // ETERNALVR_TEST_NGX_PASSTHRU only
     const bool dlss = feature == kFeatureSuperSampling && parameters;
     // Only while the multiplayer guard allows it, like every change the layer makes: features created after
     // a trip get the DLL's own preset choice.
@@ -511,7 +514,12 @@ void install() {
 } // namespace
 
 void installDlssDll() {
-    std::call_once(g_installOnce, install);
+    std::call_once(g_installOnce, [] {
+        install();
+        if (!g_create) {
+            ngx_passthru::installScopes(); // the test switch with the game's own DLL; nothing without it
+        }
+    });
 }
 
 } // namespace evr::vkcore

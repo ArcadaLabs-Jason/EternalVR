@@ -122,6 +122,7 @@ evr_add_test(evr_comfort_tests
         features/comfort/launch_pulse_tests.cpp
         features/comfort/pickup_camera_tests.cpp
         features/comfort/ride_tests.cpp
+        features/comfort/screen_particles_tests.cpp
         features/comfort/teleport_tests.cpp
         features/comfort/vignette_tests.cpp
     DEPENDS evr_comfort)
@@ -362,6 +363,7 @@ if(TARGET evr_device_features)
             vkcore/listener_match_tests.cpp
             vkcore/light_cull_tests.cpp
             vkcore/log_cap_tests.cpp
+            vkcore/ngx_passthru_book_tests.cpp
             vkcore/parallel_eyes_settings_tests.cpp
             vkcore/readback_worker_tests.cpp
             vkcore/refraction_sizes_tests.cpp

@@ -13,6 +13,7 @@
 #include "vkcore/gpu_timing.hpp"
 #include "vkcore/hook_guard.hpp"
 #include "vkcore/log.hpp"
+#include "vkcore/ngx_passthru.hpp"
 #include "vkcore/queue_entry.hpp"
 #include "vkcore/shader_dump.hpp"
 #include "vkcore/ssr_fade_hooks.hpp"
@@ -141,12 +142,16 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         return result;
     }
     progress.created = true;
+    // What the hooks find the next layer's functions with: the next layer's own lookup, or with
+    // ETERNALVR_TEST_NGX_PASSTHRU on the game's device the check's (ngx_passthru.hpp).
+    const PFN_vkGetDeviceProcAddr hooksGdpa =
+        inst->isGame && !t_passThrough ? ngx_passthru::onGameDevice(*pDevice, nextGdpa) : nextGdpa;
 
     auto data = std::make_unique<DeviceData>();
     data->device = *pDevice;
     data->physicalDevice = physicalDevice;
     data->instance = inst;
-    data->nextGetDeviceProcAddr = nextGdpa;
+    data->nextGetDeviceProcAddr = hooksGdpa;
     data->setDeviceLoaderData = loaderData ? loaderData->u.pfnSetDeviceLoaderData : nullptr;
     data->interopEnabled = interop && data->setDeviceLoaderData;
     if (inst->isGame && !t_passThrough && !data->interopEnabled) {
@@ -154,11 +159,11 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
         status::flat("the game's graphics device could not be set up for the headset (details in the log)");
     }
 #define EVR_LOAD_DEVICE_FN(name)                                                                             \
-    data->vk.name = reinterpret_cast<PFN_vk##name>(nextGdpa(*pDevice, "vk" #name));
+    data->vk.name = reinterpret_cast<PFN_vk##name>(hooksGdpa(*pDevice, "vk" #name));
     EVR_DEVICE_FUNCTIONS(EVR_LOAD_DEVICE_FN)
 #undef EVR_LOAD_DEVICE_FN
     if (interop && plan.releaseImages) {
-        data->releaseSwapchainImages = reinterpret_cast<PFN_vkReleaseSwapchainImagesKHR>(nextGdpa(
+        data->releaseSwapchainImages = reinterpret_cast<PFN_vkReleaseSwapchainImagesKHR>(hooksGdpa(
             *pDevice, std::strcmp(plan.maintenance1, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME) == 0
                           ? "vkReleaseSwapchainImagesEXT"
                           : "vkReleaseSwapchainImagesKHR"));
@@ -198,9 +203,9 @@ VkResult createDevice(VkPhysicalDevice physicalDevice,
 
     // The shader dump (a rig tool, ETERNALVR_DUMP_SHADERS) only observes Vulkan calls, no game memory, so it
     // is not gated on the multiplayer guard: it keeps recording after a trip.
-    shader_dump::onDeviceCreated(*pDevice, nextGdpa, inst->isGame && !t_passThrough);
-    ssr_fade::onDeviceCreated(*pDevice, nextGdpa, inst->isGame && !t_passThrough);       // the SSR fade patch
-    ui_vulkan::onDeviceCreated(*pDevice, nextGdpa, inst->isGame && !t_passThrough);      // ETERNALVR_UI_LAYER
+    shader_dump::onDeviceCreated(*pDevice, hooksGdpa, inst->isGame && !t_passThrough);
+    ssr_fade::onDeviceCreated(*pDevice, hooksGdpa, inst->isGame && !t_passThrough);      // the SSR fade patch
+    ui_vulkan::onDeviceCreated(*pDevice, hooksGdpa, inst->isGame && !t_passThrough);     // ETERNALVR_UI_LAYER
     gpu_timing::onDeviceCreated(*data, props, families, inst->isGame && !t_passThrough); // _GPU_TIMING
     cpu_timing::onDeviceCreated(*data, inst->isGame && !t_passThrough);  // ETERNALVR_CPU_TIMING, after GPU
     stall_watch::onDeviceCreated(*data, inst->isGame && !t_passThrough); // always on, after the dump
@@ -255,6 +260,7 @@ VKAPI_ATTR void VKAPI_CALL DestroyDevice(VkDevice device, const VkAllocationCall
         return;
     }
     EVR_LOG("vkDestroyDevice");
+    ngx_passthru::onDeviceDestroyed(device); // ETERNALVR_TEST_NGX_PASSTHRU: a new game device is followed
     if (data->presenter) {
         data->presenter->shutdown();
         data->presenter.reset();

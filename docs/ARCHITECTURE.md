@@ -705,7 +705,11 @@ and creates its own pipelines. A thread-local "inside NGX" flag, set around ever
 create/evaluate/release call, makes every Vulkan intercept pass through: no SPIR-V rewrite, no view
 promotion, no barrier translation (R07 section 4.1 step 4, section 9 item 5). Whether NGX's calls
 route through our layer at all depends on the `vkGetDeviceProcAddr` it was given **[rig: R07 open
-question 4]**; the flag costs nothing if they do not.
+question 4]**; the flag costs nothing if they do not. As built: they do (`nvngx_dlss.dll`'s barriers,
+images, memory and pipelines come through the layer's hooks for the game's device), and the hooks
+already pass them through unchanged, so the flag is a test switch's alone: the check of
+`docs/rig-findings/ngx-passthru.md` (`ETERNALVR_TEST_NGX_PASSTHRU`, the `ngx-passthru` QA scenarios)
+follows each such call from the top of the hooks to the next layer and fails on any change.
 
 **Pipelines.**
 - Every graphics pipeline gets a mono twin and a multiview twin (view mask 0b11).

@@ -11,6 +11,7 @@
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
 #include "vkcore/mp_guard.hpp"
+#include "vkcore/ngx_passthru.hpp"
 #include "vkcore/seh_filter.hpp"
 #include "vkcore/seq_hooks.hpp"
 #include "vkcore/ui_engine.hpp"
@@ -158,7 +159,11 @@ void createTwin(void* commandBuffer, const void* handle, void* parameters) {
                 "(ETERNALVR_TEST_DLSS_TWIN_FAIL, %d more)",
                 kTag, handleId(handle), testLeft - 1);
     }
-    const int r = testLeft > 0 ? kNgxFail : g_create(commandBuffer, kFeatureSuperSampling, parameters, &made);
+    int r = kNgxFail;
+    if (testLeft <= 0) {
+        const ngx_passthru::Scope scope(ngx_passthru::Call::TwinCreate);
+        r = g_create(commandBuffer, kFeatureSuperSampling, parameters, &made);
+    }
     const bool ok = r == kNgxSuccess && made;
     g_twins.created(key(handle), ok ? key(made) : 0);
     (ok ? g_counters.twinCreates : g_counters.twinFailures)++;
@@ -238,8 +243,11 @@ bool takeReset(const stereo_seq::RenderTag& tag) {
     return g_resets.take(tag.eye, tag.tick);
 }
 
-// Evaluates `feature`, with "Reset" raised for this evaluation only when `reset`.
-int evaluate(void* commandBuffer, const void* feature, const void* parameters, void* callback, bool reset) {
+// Evaluates `feature` (eye R's `twin` or the game's), with "Reset" raised for this evaluation only when
+// `reset`.
+int evaluate(
+    void* commandBuffer, const void* feature, const void* parameters, void* callback, bool reset, bool twin) {
+    const ngx_passthru::Scope scope(twin ? ngx_passthru::Call::TwinEvaluate : ngx_passthru::Call::Evaluate);
     if (!reset) {
         return g_evaluate(commandBuffer, feature, parameters, callback);
     }
@@ -305,7 +313,9 @@ EvaluatePlan planEvaluate(void* commandBuffer, const void* handle, const void* p
 HookGuard g_evaluateGuard("the NGX EvaluateFeature detour (per-eye DLSS)");
 
 int evaluateHook(void* commandBuffer, const void* handle, const void* parameters, void* callback) {
+    ngx_passthru::noteGameEvaluate(); // ETERNALVR_TEST_NGX_PASSTHRU: against the evaluations NGX gets
     if (!g_active.load(std::memory_order_acquire) || !mp_guard::allowsGameTouch()) {
+        const ngx_passthru::Scope scope(ngx_passthru::Call::Evaluate);
         return g_evaluate(commandBuffer, handle, parameters, callback);
     }
     EvaluatePlan plan{handle, false};
@@ -319,7 +329,7 @@ int evaluateHook(void* commandBuffer, const void* handle, const void* parameters
                                     plan.tag ? plan.tag->tick : 0, plan.feature != handle, gameReset,
                                     plan.reset);
     }
-    return evaluate(commandBuffer, plan.feature, parameters, callback, plan.reset);
+    return evaluate(commandBuffer, plan.feature, parameters, callback, plan.reset, plan.feature != handle);
 }
 
 int releaseHook(void* handle) {
@@ -336,6 +346,7 @@ int releaseHook(void* handle) {
     // The twin is the layer's own feature: released with the game's even after a guard trip.
     const unsigned twinId = twin ? handleId(reinterpret_cast<const void*>(twin)) : 0u;
     if (twin) {
+        const ngx_passthru::Scope scope(ngx_passthru::Call::TwinRelease);
         const int r = g_release(reinterpret_cast<void*>(twin));
         if (r != kNgxSuccess) {
             EVR_LOG("%s: eye R's DLSS feature could not be released (0x%X)", kTag, static_cast<unsigned>(r));
@@ -350,6 +361,7 @@ int releaseHook(void* handle) {
         }
         EVR_LOG("%s: the game released its DLSS feature %u%s", kTag, handleId(handle), withTwin);
     }
+    const ngx_passthru::Scope scope(ngx_passthru::Call::Release);
     return g_release(handle);
 }
 

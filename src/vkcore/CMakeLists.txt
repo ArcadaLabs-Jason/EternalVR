@@ -118,6 +118,8 @@ add_library(evr_layer SHARED
     dlss_dll.cpp
     dlss_events.cpp
     dlss_menu_hooks.cpp
+    ngx_passthru.cpp
+    ngx_passthru_watch.cpp
     edge_margin_setting.cpp
     eye_capture.cpp
     exposure_hooks.cpp
@@ -241,6 +243,7 @@ add_library(evr_layer SHARED
     seq_prev.cpp
     seq_stack.cpp
     shared_sun_hooks.cpp
+    screen_particle_hooks.cpp
     screen_space_view_hooks.cpp
     ssr_fade_hooks.cpp
     shader_dump.cpp

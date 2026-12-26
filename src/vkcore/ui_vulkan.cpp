@@ -8,6 +8,7 @@
 #include "vkcore/log.hpp"
 #include "vkcore/mp_guard.hpp"
 #include "vkcore/next_function.hpp"
+#include "vkcore/ngx_passthru.hpp"
 #include "vkcore/presenter_eyes.hpp"
 #include "vkcore/shader_dump.hpp"
 #include "vkcore/ui_vulkan_hold.hpp"
@@ -264,8 +265,10 @@ VKAPI_ATTR void VKAPI_CALL CmdPipelineBarrier(VkCommandBuffer commandBuffer,
         }
     });
     if (const auto next = deviceOf(commandBuffer).cmdPipelineBarrier) {
-        next(commandBuffer, srcStageMask, dstStageMask, dependencyFlags, memoryBarrierCount, pMemoryBarriers,
-             bufferMemoryBarrierCount, pBufferMemoryBarriers, imageMemoryBarrierCount, pImageMemoryBarriers);
+        // ETERNALVR_TEST_NGX_PASSTHRU=fault only: the planted fault widens NGX's barriers' source stages.
+        next(commandBuffer, ngx_passthru::faultyBarrierStages(srcStageMask), dstStageMask, dependencyFlags,
+             memoryBarrierCount, pMemoryBarriers, bufferMemoryBarrierCount, pBufferMemoryBarriers,
+             imageMemoryBarrierCount, pImageMemoryBarriers);
     }
 }
 

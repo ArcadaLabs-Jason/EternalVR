@@ -14,6 +14,7 @@
 #include "vkcore/layer_entry_impl.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/mp_guard.hpp"
+#include "vkcore/ngx_passthru.hpp"
 #include "vkcore/profile_hooks.hpp"
 #include "vkcore/ssdo_menu_hook.hpp"
 #include "vkcore/status_file.hpp"
@@ -385,10 +386,11 @@ PFN_vkVoidFunction deviceProcAddr(VkDevice device, const char* pName) {
     }
     if (PFN_vkVoidFunction hook = findDeviceHook(device, pName)) {
         // Only hand out hooks for functions the device actually has (swapchain functions need the
-        // extension).
-        return data->nextGetDeviceProcAddr(device, pName) ? hook : nullptr;
+        // extension). With ETERNALVR_TEST_NGX_PASSTHRU, the game's device gets the NGX check's follower.
+        return data->nextGetDeviceProcAddr(device, pName) ? ngx_passthru::handOut(device, pName, hook)
+                                                          : nullptr;
     }
-    return data->nextGetDeviceProcAddr(device, pName);
+    return ngx_passthru::unfollowed(data->nextGetDeviceProcAddr)(device, pName);
 }
 
 // A hook's lookup can throw the first time a feature reads its setting (its environment variable, a thread
@@ -418,7 +420,7 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL GetDeviceProcAddr(VkDevice device, cons
     if (!data) {
         return nullptr;
     }
-    const PFN_vkVoidFunction next = data->nextGetDeviceProcAddr(device, pName);
+    const PFN_vkVoidFunction next = ngx_passthru::unfollowed(data->nextGetDeviceProcAddr)(device, pName);
     const PFN_vkVoidFunction lifecycle = next ? findLifecycleHook(pName) : nullptr;
     return lifecycle ? lifecycle : next;
 }

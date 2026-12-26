@@ -99,6 +99,7 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'qa-scenarios-sharedsun.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-mapload.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-takeover.ps1')
+. (Join-Path $PSScriptRoot 'qa-scenarios-gkstreaks.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-teleport.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-motion.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-platform.ps1')
@@ -108,6 +109,7 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'qa-scenarios-padmodel.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-arcade.ps1')
 . (Join-Path $PSScriptRoot 'qa-scenarios-sweep.ps1')
+. (Join-Path $PSScriptRoot 'qa-scenarios-ngx.ps1')
 
 $script:QaTestLateStartSec = $TestLateStartSec
 $script:QaMenuTitleTimeout = $TestMenuTitleTimeout

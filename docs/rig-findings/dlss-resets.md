@@ -253,9 +253,12 @@ tell NGX's calls apart [inferred]. A check would take:
 About ten hook files and one scenario. The hooks today key on the game's own objects (shader hashes, render passes,
 the GUI image), which suggests NGX's compute work passes through, but that is [inferred], not checked.
 
+Since done, differently: `docs/rig-findings/ngx-passthru.md` watches the whole chain from its two ends instead of a
+line in each hook, and found NGX's work untouched with both DLLs.
+
 ## 9. Left open
 
-- T-033's check (section 8).
+- T-033's check (section 8): since done, `docs/rig-findings/ngx-passthru.md`.
 - No headset look: the measure is the distance from the settled picture on the simulator; how a snap turn's first
   frames look in a headset with and without the reset was not seen.
 - Parallel Eye Rendering (`view_dlss.cpp`) has its own reset plan (`view_dlss_plan.hpp`) and is not changed here.

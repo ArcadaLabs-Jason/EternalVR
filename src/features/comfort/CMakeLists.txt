@@ -6,6 +6,7 @@ evr_add_module(evr_comfort
         launch_pulse.cpp
         pickup_camera.cpp
         ride.cpp
+        screen_particles.cpp
         teleport.cpp
         vignette.cpp
     DEPENDS

@@ -17,6 +17,7 @@
 #include "vkcore/light_cull.hpp"
 #include "vkcore/mp_guard.hpp"
 #include "vkcore/new_frame_wait.hpp"
+#include "vkcore/screen_particle_hooks.hpp"
 #include "vkcore/stall_watch.hpp"
 #include "vkcore/status_file.hpp"
 #include "vkcore/vram_watch.hpp"
@@ -125,6 +126,8 @@ void XrPresenter::Impl::runWorkerStages() {
         // guard is armed; once installed they check it again before every change they make.
         if (mp_guard::allowsGameTouch()) {
             hooks = installViewHooks(this);
+            // The game's screen particles (in front of its flat view) hidden in the headset; a miss logs.
+            installScreenParticleHooks();
             startStereo();
             if (settings.ui.enabled) {
                 startUi();

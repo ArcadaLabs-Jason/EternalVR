@@ -917,7 +917,7 @@ on the test PC it draws 9 to 27% more frames with ray tracing off (2026-11-15, `
 "Parallel Eye Rendering"), and none more at 90 Hz with ray tracing on (`docs/release/README-ALPHA.md`).
 
 Required for v1
-- [ ] Per-eye DLSS 4.x from the game's NGX call, with a 310.x DLL (the game's own 2.3.0 gives DLSS 2,
+- [x] Per-eye DLSS 4.x from the game's NGX call, with a 310.x DLL (the game's own 2.3.0 gives DLSS 2,
       T-103) that the launcher downloads on the player's request into the EternalVR data folder and loads
       from there through our NGX interposition during VR sessions only, never written into the game
       folder (T-094, `docs/rig-findings/dlss-dll.md`); NGX's own work passes through our layer untouched
@@ -936,8 +936,13 @@ Required for v1
       game frames (`stereo_seq/view_jump.*`, unit tests; before it the picture stayed 7 to 19 % further from the
       settled one over 8 frames, on the simulator); a move alone (a teleport) needs none, DLSS letting go of the
       history by itself; a head reported as not tracked renders mono and the missed-tick reset covers its end; the
-      engine resets both eyes itself when the pause menu closes. Still open: NGX's own work passing through untouched
-      has no check of its own (what one would take: the same page, section 8)
+      engine resets both eyes itself when the pause menu closes. NGX's own work (`docs/rig-findings/ngx-passthru.md`,
+      2026-12-12, on the simulator): every call NGX made through a function the layer hooks (its barriers, images,
+      memory and pipelines, 123,000 to 135,000 in 45 s) reached the next layer once and unchanged and came
+      back unchanged, with the game's own DLL and with 310.9.16, through both features' creates, both eyes'
+      evaluations and the releases, and the layer made no call of its own inside NGX (`ETERNALVR_TEST_NGX_PASSTHRU`,
+      the `ngx-passthru` QA scenarios, which fail on a planted fault). Ticked with the resets and the pass-through
+      checked on the OpenXR simulator, not yet in a headset
 - [ ] AMD and Intel through OptiScaler (D-031, T-065, T-072; its priority follows the number of AMD and
       Intel players, and v1 may ship the game's native TAA on them, D-049). Not in the beta (2026-11-13): it is
       not built yet and there is no AMD tester, so AMD and Intel GPUs run the game's own TAA in VR, as on every
