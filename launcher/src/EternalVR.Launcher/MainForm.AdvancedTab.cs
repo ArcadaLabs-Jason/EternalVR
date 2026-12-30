@@ -212,6 +212,7 @@ namespace EternalVR.Launcher
         {
             ipd.Enabled = ipdOverride.Checked;
             ShowDlss();
+            ShowFsr();
             ShowHeadset();
         }
 

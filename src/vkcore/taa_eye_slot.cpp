@@ -6,6 +6,8 @@
 #include "vkcore/taa_hooks_impl.hpp"
 
 #include "stereo_seq/stereo_taa.hpp"
+#include "vkcore/game_code.hpp"
+#include "vkcore/game_text.hpp"
 #include "vkcore/log.hpp"
 #include "vkcore/mid_hook.hpp"
 #include "vkcore/mp_guard.hpp"
@@ -36,6 +38,8 @@ namespace {
 
 std::once_flag g_earlyOnce;
 SlotBuilderFn g_slotBuilder = nullptr;
+int* g_renderWidth = nullptr;
+int* g_renderHeight = nullptr;
 
 std::mutex g_slotMutex;
 
@@ -110,8 +114,28 @@ void contextResize(void* deviceContext, const int* size, const int* upscaledSize
     }
     std::uint32_t contextIndex = 0;
     std::memcpy(&contextIndex, context, sizeof(contextIndex));
+    int engineOpaque[2] = {};
+    void* opaquePtr = nullptr;
+    std::memcpy(&opaquePtr, engineSlot + kSlotOpaqueTarget, sizeof(opaquePtr));
+    if (opaquePtr) {
+        std::memcpy(engineOpaque, opaquePtr, sizeof(engineOpaque));
+    }
     std::lock_guard lock(g_slotMutex);
+    int savedW = 0;
+    int savedH = 0;
+    const bool overrideRenderSize =
+        g_renderWidth && g_renderHeight && engineOpaque[0] > 0 && engineOpaque[1] > 0;
+    if (overrideRenderSize) {
+        savedW = *g_renderWidth;
+        savedH = *g_renderHeight;
+        *g_renderWidth = engineOpaque[0];
+        *g_renderHeight = engineOpaque[1];
+    }
     g_slotBuilder(context, g_secondSlot, contextIndex);
+    if (overrideRenderSize) {
+        *g_renderWidth = savedW;
+        *g_renderHeight = savedH;
+    }
     void* pair[2] = {};
     std::memcpy(pair, g_secondSlot + kSlotAccumulationTargets, sizeof(pair));
     const unsigned after = slotSizeMismatches(engineSlot, g_secondSlot);
@@ -260,6 +284,17 @@ void installTaaEarly() {
             return;
         }
         g_slotBuilder = reinterpret_cast<SlotBuilderFn>(const_cast<std::byte*>(site.slotBuilder));
+        constexpr const char* kUpdateRenderDimsSig = "0F B6 05 ?? ?? ?? ?? 3C 01 8B 05 ?? ?? ?? ?? 75 3C 89 "
+                                                     "44 24 30 48 8D 15 ?? ?? ?? ?? 8B 05 ?? ?? ?? ??";
+        if (const std::byte* dims = findUnique(image, kTag, "render dimensions", kUpdateRenderDimsSig)) {
+            if (image.inText(dims, 0x48) && dims[0x36] == std::byte{0x89} && dims[0x37] == std::byte{0x05} &&
+                dims[0x42] == std::byte{0x89} && dims[0x43] == std::byte{0x05}) {
+                g_renderWidth =
+                    const_cast<int*>(reinterpret_cast<const int*>(ripTarget(dims + 0x38, dims + 0x3C)));
+                g_renderHeight =
+                    const_cast<int*>(reinterpret_cast<const int*>(ripTarget(dims + 0x44, dims + 0x48)));
+            }
+        }
         std::string error;
         if (!installInlineHook(const_cast<std::byte*>(site.contextResize),
                                reinterpret_cast<void*>(&contextResize),

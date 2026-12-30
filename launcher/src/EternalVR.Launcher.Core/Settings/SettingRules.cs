@@ -20,6 +20,8 @@ namespace EternalVR.Launcher.Core.Settings
         Resolution, EachEye, AntiAliasing, Sharpening, ScreenReflections, EdgeMargin, Foveation, FramePacing, LateWait, DepthLayer, TextureStreaming, ParallelEyes, CpuSaver,
         // Play: DLSS
         DlssQuality, DlssVersion, DlssPreset, DlssInHeadset,
+        // Play: FSR
+        FsrQuality, FsrModel, FsrSharpness, FsrInHeadset,
         // Advanced
         VrMode, AlternateEyes, SharedSun, LateLatch, WorldSize, EyeDistance, DesktopWindow, DesktopMonitor, DesktopSize, DesktopCrop, CutsceneView, CutsceneShape, CutsceneArms, Cutscene3D,
         HudDistance, HudSize, HudHeight, HudFront, HudWrist, HudWeapon,
@@ -51,6 +53,7 @@ namespace EternalVR.Launcher.Core.Settings
         public const string NeedsShownArms = "Not with Show arms on Hidden (Play tab): the arms are hidden in cutscenes too.";
         public const string NotWithAlternateEyes = "Not with Alternate eyes (Advanced tab): the two eyes must come from the same game frame.";
         public const string NeedsDlss = "Only with DLSS (Anti-aliasing).";
+        public const string NeedsFsr = "Only with FSR (Anti-aliasing).";
         public const string NotWithAntiAliasingOff = "Not with Anti-aliasing Off: screen-space reflections are off then.";
         public const string NotWithParallelEyes = "Not with Parallel Eye Rendering (Play tab).";
         public const string NeedsParallelEyesBuild = "Not on this game version yet.";
@@ -159,6 +162,12 @@ namespace EternalVR.Launcher.Core.Settings
                     if (!stereo) return NeedsStereo;
                     if (s.AntiAliasing != AntiAliasingMode.Dlss) return NeedsDlss;
                     return setting == Setting.DlssPreset && s.DlssDll == DlssDllChoice.Game ? NeedsNewerDlss : null;
+                case Setting.FsrQuality:
+                case Setting.FsrModel:
+                case Setting.FsrSharpness:
+                case Setting.FsrInHeadset:
+                    if (!stereo) return NeedsStereo;
+                    return s.AntiAliasing == AntiAliasingMode.Fsr ? null : NeedsFsr;
                 case Setting.ScreenReflections:
                     // Without per-eye TAA the game turns them off itself (r_TAASafeMode 1).
                     if (!stereo) return NeedsStereo;

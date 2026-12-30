@@ -183,13 +183,15 @@ namespace EternalVR.Launcher.Core.Tests
         {
             var inapplicable = SettingRules.Inapplicable(new LauncherSettings());
             Assert.Equal(new[] { Setting.SnapAngle, Setting.ThumbRestPicks, Setting.WeaponDirections, Setting.ThumbRestFaceTouch, Setting.ThumbRestSlowdown,
-                                 Setting.DlssQuality, Setting.DlssVersion, Setting.DlssPreset, Setting.DlssInHeadset, Setting.CutsceneArms },
+                                 Setting.DlssQuality, Setting.DlssVersion, Setting.DlssPreset, Setting.DlssInHeadset,
+                                 Setting.FsrQuality, Setting.FsrModel, Setting.FsrSharpness, Setting.FsrInHeadset, Setting.CutsceneArms },
                 inapplicable.Keys);
             // The thumb-rest wheel is off by default: its rows wait for it.
             Assert.Equal(SettingRules.NeedsThumbRest, inapplicable[Setting.ThumbRestPicks]);
             Assert.Equal(SettingRules.NeedsSnapTurn, inapplicable[Setting.SnapAngle]);
-            // TAA is the default anti-aliasing: the DLSS rows wait for DLSS.
+            // TAA is the default anti-aliasing: the DLSS and FSR rows wait for their respective modes.
             Assert.Equal(SettingRules.NeedsDlss, inapplicable[Setting.DlssVersion]);
+            Assert.Equal(SettingRules.NeedsFsr, inapplicable[Setting.FsrModel]);
             // Cutscenes play on the flat screen by default: the arms in cutscenes around you wait for that view.
             Assert.Equal(SettingRules.NeedsImmersive, inapplicable[Setting.CutsceneArms]);
         }
@@ -321,6 +323,9 @@ namespace EternalVR.Launcher.Core.Tests
             Choices<AntiAliasingMode>(Setting.AntiAliasing);
             Choices<SharpeningMode>(Setting.Sharpening);
             Choices<DlssQuality>(Setting.DlssQuality);
+            Choices<FsrQuality>(Setting.FsrQuality);
+            Choices<FsrModel>(Setting.FsrModel);
+            Choices<FsrSharpness>(Setting.FsrSharpness);
             Choices<FoveationMode>(Setting.Foveation);
             Choices<FramePacing>(Setting.FramePacing);
             Choices<VrMode>(Setting.VrMode);

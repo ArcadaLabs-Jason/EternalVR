@@ -216,7 +216,7 @@ namespace EternalVR.Launcher
             var left = new List<Control> { comfort, body, gestures };
             if (SaverGroup() is GroupBox saver) left.Add(saver);
             // The Headset box across the top (MainForm.Headset.cs).
-            var page = Page("Play", HeadsetGroup(), left.ToArray(), new Control[] { controls, picture, DlssGroup() });
+            var page = Page("Play", HeadsetGroup(), left.ToArray(), new Control[] { controls, picture, DlssGroup(), FsrGroup() });
             // The player edits the folder in Explorer: looked at again on coming back to the window or the tab.
             tabs.Selected += (s, e) => { if (e.TabPage == page) ShowControlsState(); };
             Activated += (s, e) => ShowControlsState();

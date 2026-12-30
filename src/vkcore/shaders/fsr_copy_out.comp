@@ -1,0 +1,24 @@
+#version 450
+// Clean-room output copy shader for Vulkan-to-DX12 FSR 4 bridge (tools/fsr_shaders.py).
+#ifndef DST_FMT
+#define DST_FMT r11f_g11f_b10f
+#endif
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D g_inOut;
+layout(set = 0, binding = 1, DST_FMT) writeonly uniform image2D g_dstOut;
+
+layout(push_constant) uniform Params {
+    uint outW;
+    uint outH;
+} p;
+
+void main() {
+    uvec2 id = gl_GlobalInvocationID.xy;
+    if (id.x >= p.outW || id.y >= p.outH) {
+        return;
+    }
+    ivec2 coord = ivec2(id);
+    imageStore(g_dstOut, coord, texelFetch(g_inOut, coord, 0));
+}

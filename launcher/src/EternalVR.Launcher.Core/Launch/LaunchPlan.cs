@@ -186,7 +186,7 @@ namespace EternalVR.Launcher.Core.Launch
                     args.Add("+" + cvar.Name);
                     args.Add(cvar.Value == ForcedCvars.EyeWidth ? outputWidth.ToString(CultureInfo.InvariantCulture)
                         : cvar.Value == ForcedCvars.EyeHeight ? outputHeight.ToString(CultureInfo.InvariantCulture)
-                        : IsAntiAliasing(cvar.Name) && stereo && s.AntiAliasing == AntiAliasingMode.Dlss ? DlssAntiAliasing
+                        : IsAntiAliasing(cvar.Name) && stereo && (s.AntiAliasing == AntiAliasingMode.Dlss || s.AntiAliasing == AntiAliasingMode.Fsr) ? DlssAntiAliasing
                         : IsAntiAliasing(cvar.Name) && stereo && s.AntiAliasing == AntiAliasingMode.Off ? NoAntiAliasing
                         : cvar.Value);
                 }
@@ -344,6 +344,15 @@ namespace EternalVR.Launcher.Core.Launch
                     Set("ETERNALVR_DLSS_DLL", dll);
                     Set("ETERNALVR_DLSS_PRESET", DlssDll.NormalisePreset(s.DlssPreset));
                 }
+            }
+            else if (stereo && s.AntiAliasing == AntiAliasingMode.Fsr)
+            {
+                Set("ETERNALVR_STEREO_DLSS", "1");
+                Set("ETERNALVR_STEREO_DLSS_QUALITY", FsrSettings.QualityDlssEnvName(s.FsrQuality));
+                Set("ETERNALVR_FSR", "1");
+                Set("ETERNALVR_FSR_MODEL", FsrSettings.ModelEnvName(s.FsrModel));
+                if (FsrSettings.SharpnessEnvValue(s.FsrSharpness) is string sharpness) Set("ETERNALVR_FSR_SHARPNESS", sharpness);
+                if (!string.IsNullOrWhiteSpace(inputs.LayerDir)) Set("ETERNALVR_FSR_DIR", inputs.LayerDir);
             }
             // The game's post-process sharpening held at the chosen strength; absent, the player's own setting stays.
             if (stereo && LauncherSettings.SharpeningValue(s.Sharpening) is string sharpening) Set("ETERNALVR_SHARPENING", sharpening);

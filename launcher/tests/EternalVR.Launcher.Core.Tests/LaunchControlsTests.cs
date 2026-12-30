@@ -182,8 +182,8 @@ namespace EternalVR.Launcher.Core.Tests
         [Fact]
         public void DlssAndItsQualityRoundTripAndReachTheLayer()
         {
-            // The anti-aliasing row: TAA, DLSS, Off; the quality is the DLSS group's own row.
-            Assert.Equal(3, SettingTexts.For(Setting.AntiAliasing).Choices.Count);
+            // The anti-aliasing row: TAA, DLSS, FSR 4, Off; the quality is the DLSS/FSR group's own row.
+            Assert.Equal(4, SettingTexts.For(Setting.AntiAliasing).Choices.Count);
             foreach (AntiAliasingMode mode in System.Enum.GetValues(typeof(AntiAliasingMode)))
                 foreach (DlssQuality quality in System.Enum.GetValues(typeof(DlssQuality)))
                 {

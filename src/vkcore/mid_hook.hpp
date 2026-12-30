@@ -46,7 +46,7 @@ bool installMidHookEdit(void* target, MidHookEditCallback callback, std::string&
 // trampoline that runs the game's own function. Installed for the life of the process like the mid hooks;
 // at most kMaxInlineHooks (about twice the 13 measured with the launcher's newer DLSS DLL plus Parallel Eye
 // Rendering's 17). On failure `error` says why and the game's code is left untouched.
-inline constexpr int kMaxInlineHooks = 64;
+inline constexpr int kMaxInlineHooks = 96;
 bool installInlineHook(void* target, void* destination, void** original, std::string& error);
 
 // How many hooks of each kind are installed, for the log.

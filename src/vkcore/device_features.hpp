@@ -35,6 +35,10 @@ public:
     // Plans the chain for `pNext` (the game's VkDeviceCreateInfo::pNext). Never writes through it.
     Result enable(const void* pNext);
 
+    // If a struct of `sType` is present in head(), ensures its VkBool32 at `memberOffset` is VK_TRUE
+    // (cloning up to that struct if not already copied). Returns true if the struct was found and updated.
+    bool mergeBoolFlag(VkStructureType sType, std::size_t memberOffset);
+
     // The chain to pass down (valid while this object lives and is not moved).
     [[nodiscard]] const void* head() const { return head_; }
     [[nodiscard]] VkStructureType unknownType() const { return unknownType_; }

@@ -168,8 +168,12 @@ namespace EternalVR.Launcher.Core.Launch
         /// <see cref="Preflight.UntestedHardware.MainGpuIsNvidiaRtx"/>); 1 otherwise (TAA, Off, mono), for DLAA, and on any other or an
         /// unknown card: there DLSS cannot run, the layer falls back to TAA, and TAA at the larger size would be the costly way.
         /// </summary>
-        public static double DlssInputFor(LauncherSettings s, bool rtxCard) =>
-            rtxCard && s != null && s.Mode == VrMode.Stereo && s.AntiAliasing == AntiAliasingMode.Dlss ? RenderSize.DlssInputShare(s.Dlss) : 1.0;
+        public static double DlssInputFor(LauncherSettings s, bool rtxCard)
+        {
+            if (s == null || s.Mode != VrMode.Stereo) return 1.0;
+            if (s.AntiAliasing == AntiAliasingMode.Fsr) return FsrSettings.InputShare(s.FsrQuality);
+            return rtxCard && s.AntiAliasing == AntiAliasingMode.Dlss ? RenderSize.DlssInputShare(s.Dlss) : 1.0;
+        }
 
         /// <summary>The base in the log's words.</summary>
         public static string BaseText(ResolutionBase b) =>

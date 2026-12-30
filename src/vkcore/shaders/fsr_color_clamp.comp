@@ -1,0 +1,41 @@
+#version 450
+// Clean-room NaN/Inf color sanitization shader for FSR 4 INT8 (tools/fsr_shaders.py).
+// Note: OptiScaler (https://github.com/optiscaler/OptiScaler) identified that FSR 4 INT8 models spread +Inf/NaN
+// across the entire frame; this GLSL implementation is 100% clean-room original code.
+#ifndef OUT_FMT
+#define OUT_FMT r11f_g11f_b10f
+#endif
+#ifndef OUT_MIN
+#define OUT_MIN 0.0
+#endif
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D g_inColor;
+layout(set = 0, binding = 1, OUT_FMT) writeonly uniform image2D g_outColor;
+
+layout(push_constant) uniform Params {
+    uint width;
+    uint height;
+} p;
+
+float sanitizeChannel(float v) {
+    if (isnan(v)) {
+        return 0.0;
+    }
+    if (isinf(v)) {
+        return v > 0.0 ? 64000.0 : OUT_MIN;
+    }
+    return clamp(v, OUT_MIN, 64000.0);
+}
+
+void main() {
+    uvec2 id = gl_GlobalInvocationID.xy;
+    if (id.x >= p.width || id.y >= p.height) {
+        return;
+    }
+    ivec2 coord = ivec2(id);
+    vec4 c = texelFetch(g_inColor, coord, 0);
+    imageStore(g_outColor, coord,
+               vec4(sanitizeChannel(c.r), sanitizeChannel(c.g), sanitizeChannel(c.b), sanitizeChannel(c.a)));
+}

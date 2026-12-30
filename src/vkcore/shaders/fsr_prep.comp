@@ -1,0 +1,56 @@
+#version 450
+// Clean-room input prepare and NaN/Inf color sanitization shader for Vulkan-to-DX12 FSR 4 bridge
+// (tools/fsr_shaders.py). Rejects NaN/Inf values that otherwise corrupt FSR 4 INT8 history.
+#ifndef OUT_FMT
+#define OUT_FMT r11f_g11f_b10f
+#endif
+#ifndef OUT_MIN
+#define OUT_MIN 0.0
+#endif
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D g_inColor;
+layout(set = 0, binding = 1) uniform sampler2D g_inDepth;
+layout(set = 0, binding = 2) uniform sampler2D g_inMV;
+
+layout(set = 0, binding = 3, OUT_FMT) writeonly uniform image2D g_outColor;
+layout(set = 0, binding = 4, r32f) writeonly uniform image2D g_outDepth;
+layout(set = 0, binding = 5, rg16f) writeonly uniform image2D g_outMV;
+
+layout(push_constant) uniform Params {
+    uint renderW;
+    uint renderH;
+    uint mvW;
+    uint mvH;
+    uint clampColor;
+} p;
+
+float sanitizeChannel(float v) {
+    if (isnan(v)) {
+        return 0.0;
+    }
+    if (isinf(v)) {
+        return v > 0.0 ? 64000.0 : OUT_MIN;
+    }
+    return clamp(v, OUT_MIN, 64000.0);
+}
+
+void main() {
+    uvec2 id = gl_GlobalInvocationID.xy;
+    if (id.x < p.renderW && id.y < p.renderH) {
+        ivec2 coord = ivec2(id);
+        vec4 c = texelFetch(g_inColor, coord, 0);
+        if (p.clampColor != 0u) {
+            c = vec4(sanitizeChannel(c.r), sanitizeChannel(c.g), sanitizeChannel(c.b), sanitizeChannel(c.a));
+        }
+        imageStore(g_outColor, coord, c);
+        float d = texelFetch(g_inDepth, coord, 0).r;
+        imageStore(g_outDepth, coord, vec4(d, 0.0, 0.0, 1.0));
+    }
+    if (id.x < p.mvW && id.y < p.mvH) {
+        ivec2 mvCoord = ivec2(id);
+        vec2 mv = texelFetch(g_inMV, mvCoord, 0).rg;
+        imageStore(g_outMV, mvCoord, vec4(mv, 0.0, 1.0));
+    }
+}

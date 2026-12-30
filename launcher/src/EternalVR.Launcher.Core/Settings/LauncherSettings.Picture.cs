@@ -7,7 +7,7 @@ namespace EternalVR.Launcher.Core.Settings
 {
     /// <summary>The stereo anti-aliasing: the game's TAA per eye, DLSS per eye (the forced <c>r_antialiasing</c> becomes 2), or
     /// none (the forced <c>r_antialiasing</c> becomes 0 and the layer turns every temporal effect off).</summary>
-    public enum AntiAliasingMode { Taa, Dlss, Off }
+    public enum AntiAliasingMode { Taa, Dlss, Fsr, Off }
 
     /// <summary>The DLSS quality the layer holds while DLSS runs (the layer's <c>ETERNALVR_STEREO_DLSS_QUALITY</c>, the game's
     /// <c>r_dlssQuality</c> 3 to 0): how large the image DLSS scales up from is. DLAA renders at the full size (the layer holds
@@ -50,6 +50,9 @@ namespace EternalVR.Launcher.Core.Settings
         public string DlssDllPath { get; set; } = string.Empty;
         /// <summary>The DLSS render preset with a newer DLSS (<see cref="Settings.DlssDll.PresetValues"/>).</summary>
         public string DlssPreset { get; set; } = Settings.DlssDll.RecommendedPreset;
+        public FsrQuality FsrQuality { get; set; } = FsrQuality.Quality;
+        public FsrModel FsrModel { get; set; } = FsrModel.Auto;
+        public FsrSharpness FsrSharpness { get; set; } = FsrSharpness.Off;
         /// <summary>The game's sharpening in VR; the player's own setting by default.</summary>
         public SharpeningMode Sharpening { get; set; } = SharpeningMode.Game;
         /// <summary>The game's screen-space reflections in VR; the player's own Reflections setting by default.</summary>
@@ -66,7 +69,7 @@ namespace EternalVR.Launcher.Core.Settings
         {
             if (map.TryGetValue("resolution_base", out var rb))
                 ResolutionBase = Pick(rb, ResolutionBase.Auto, ("ask", ResolutionBase.Ask), ("panel", ResolutionBase.Panel));
-            if (map.TryGetValue("anti_aliasing", out var aa)) AntiAliasing = Pick(aa, AntiAliasingMode.Taa, ("dlss", AntiAliasingMode.Dlss), ("off", AntiAliasingMode.Off));
+            if (map.TryGetValue("anti_aliasing", out var aa)) AntiAliasing = Pick(aa, AntiAliasingMode.Taa, ("dlss", AntiAliasingMode.Dlss), ("fsr", AntiAliasingMode.Fsr), ("off", AntiAliasingMode.Off));
             if (map.TryGetValue("dlss_quality", out var dq))
                 Dlss = Pick(dq, DlssQuality.Quality, ("balanced", DlssQuality.Balanced), ("performance", DlssQuality.Performance),
                     ("ultra_performance", DlssQuality.UltraPerformance), ("dlaa", DlssQuality.Dlaa));
@@ -89,16 +92,30 @@ namespace EternalVR.Launcher.Core.Settings
             if (map.TryGetValue("edge_margin", out var em))
                 EdgeMargin = Pick(em, DefaultEdgeMargin, ("off", EdgeMarginMode.Off), ("none", EdgeMarginMode.Off), ("small", EdgeMarginMode.Small),
                     ("medium", EdgeMarginMode.Medium), ("large", EdgeMarginMode.Large));
+            if (map.TryGetValue("fsr_quality", out var fq))
+                FsrQuality = Pick(fq, FsrQuality.Quality, ("native_aa", FsrQuality.NativeAa), ("balanced", FsrQuality.Balanced),
+                    ("performance", FsrQuality.Performance), ("ultra_performance", FsrQuality.UltraPerformance));
+            if (map.TryGetValue("fsr_model", out var fm))
+                FsrModel = Pick(fm, FsrModel.Auto, ("fsr4", FsrModel.Fsr4), ("fsr4_fp8", FsrModel.Fsr4),
+                    ("fsr4_int8", FsrModel.Fsr4), ("fsr4_rdna2", FsrModel.Fsr4), ("fsr4_lite", FsrModel.Fsr4),
+                    ("fsr3", FsrModel.Fsr3));
+            if (map.TryGetValue("fsr_sharpness", out var fs))
+                FsrSharpness = Pick(fs, FsrSharpness.Off, ("low", FsrSharpness.Low), ("medium", FsrSharpness.Medium), ("high", FsrSharpness.High));
         }
 
         private void WritePicture(StringBuilder sb)
         {
             sb.AppendLine("resolution_base = " + ResolutionBaseName(ResolutionBase));
-            sb.AppendLine("anti_aliasing = " + (AntiAliasing == AntiAliasingMode.Dlss ? "dlss" : AntiAliasing == AntiAliasingMode.Off ? "off" : "taa"));
+            sb.AppendLine("anti_aliasing = " + (AntiAliasing == AntiAliasingMode.Dlss ? "dlss"
+                : AntiAliasing == AntiAliasingMode.Fsr ? "fsr"
+                : AntiAliasing == AntiAliasingMode.Off ? "off" : "taa"));
             sb.AppendLine("dlss_quality = " + DlssQualityName(Dlss));
             sb.AppendLine("dlss_version = " + DlssVersionName(DlssDll));
             sb.AppendLine("dlss_dll_path = " + OneLine(DlssDllPath));
             sb.AppendLine("dlss_preset = " + Settings.DlssDll.NormalisePreset(DlssPreset));
+            sb.AppendLine("fsr_quality = " + FsrSettings.QualityIniName(FsrQuality));
+            sb.AppendLine("fsr_model = " + FsrSettings.ModelEnvName(FsrModel));
+            sb.AppendLine("fsr_sharpness = " + FsrSettings.SharpnessIniName(FsrSharpness));
             sb.AppendLine("sharpening = " + SharpeningName(Sharpening));
             sb.AppendLine("screen_reflections = " + ReflectionsName(Reflections));
             sb.AppendLine("edge_margin = " + EdgeMarginName(EdgeMargin));
